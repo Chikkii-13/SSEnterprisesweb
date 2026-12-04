@@ -1,122 +1,270 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from 'react';
+import './index.css';
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [page, setPage] = useState('login');
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    mobile: '',
+    emergency: '',
+    password: '',
+    confirmPassword: ''
+  });
+
+  const handleChange = (e) => {
+    setForm({
+      ...form,
+      [e.target.name]: e.target.value
+    });
+    setError('');
+    setMessage('');
+  };
+
+  const validEmail = (email) => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setError('');
+    setMessage('');
+
+    if (!validEmail(form.email)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+
+    if (page === 'register') {
+      if (!form.name.trim()) {
+        setError('Please enter your full name.');
+        return;
+      }
+
+      if (!/^[0-9]{10}$/.test(form.mobile)) {
+        setError('Enter a valid 10-digit mobile number.');
+        return;
+      }
+
+      if (!/^[0-9]{10}$/.test(form.emergency)) {
+        setError('Enter a valid 10-digit emergency number.');
+        return;
+      }
+
+      if (form.password.length < 8) {
+        setError('Password must contain at least 8 characters.');
+        return;
+      }
+
+      if (form.password !== form.confirmPassword) {
+        setError('Passwords do not match.');
+        return;
+      }
+
+      setMessage('Registration details are valid! Account creation will be connected to the backend next.');
+    } else {
+      if (!form.password) {
+        setError('Please enter your password.');
+        return;
+      }
+
+      setMessage('Login form is ready. Authentication will be connected to the backend next.');
+    }
+  };
+
+  const changePage = (newPage) => {
+    setPage(newPage);
+    setError('');
+    setMessage('');
+    setShowPassword(false);
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="page-container">
 
-      <div className="ticks"></div>
+      <div className="main-card">
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+        <section className="brand-panel">
+          <div className="brand-top">
+            <div className="brand-icon">SS</div>
+            <span>SS ENTERPRISES</span>
+          </div>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+          <div className="brand-content">
+            <div className="delivery-icon">📦</div>
+            <p className="small-heading">SMART COURIER SOLUTIONS</p>
+            <h1>Delivering Trust,<br />
+              Every Single Mile.</h1>
+            <p className="brand-description">
+              Your trusted partner for secure parcel delivery,
+              shipment tracking and reliable logistics solutions.
+            </p>
+          </div>
+
+          <div className="brand-footer">
+            <span>● Reliable Service</span>
+            <span>● Secure Delivery</span>
+          </div>
+        </section>
+
+        <section className="form-panel">
+
+          <div className="mobile-brand">
+            <div className="brand-icon">SS</div>
+            <span>SS ENTERPRISES</span>
+          </div>
+
+          <div className="form-content">
+
+            <div className="welcome-text">
+              <p className="eyebrow">
+                {page === 'login' ? 'WELCOME BACK' : 'JOIN OUR COMMUNITY'}
+              </p>
+
+              <h2>
+                {page === 'login' ? 'Sign in to your account' : 'Create your account'}
+              </h2>
+
+              <p>
+                {page === 'login'
+                  ? 'Enter your details to continue.'
+                  : 'Fill in your details to get started with us.'}
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmit}>
+
+              {page === 'register' && (
+                <>
+                  <div className="input-group">
+                    <label>Full Name <span>*</span></label>
+                    <input
+                      type="text"
+                      name="name"
+                      placeholder="Enter your full name"
+                      value={form.name}
+                      onChange={handleChange}
+                      required
+                    />
+                  </div>
+                </>
+              )}
+
+              <div className="input-group">
+                <label>Email Address <span>*</span></label>
+                <input
+                  type="email"
+                  name="email"
+                  placeholder="example@gmail.com"
+                  value={form.email}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              {page === 'register' && (
+                <>
+                  <div className="input-group">
+                    <label>Mobile Number <span>*</span></label>
+                    <input
+                      type="tel"
+                      name="mobile"
+                      placeholder="Enter 10-digit mobile number"
+                      value={form.mobile}
+                      onChange={handleChange}
+                      maxLength="10"
+                      required
+                    />
+                  </div>
+
+                  <div className="input-group">
+                    <label>Emergency Contact Number <span>*</span></label>
+                    <input
+                      type="tel"
+                      name="emergency"
+                      placeholder="Enter emergency number"
+                      value={form.emergency}
+                      onChange={handleChange}
+                      maxLength="10"
+                      required
+                    />
+                  </div>
+                </>
+              )}
+
+              <div className="input-group">
+                <label>Password <span>*</span></label>
+                <div className="password-box">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    name="password"
+                    placeholder="Enter your password"
+                    value={form.password}
+                    onChange={handleChange}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="show-password"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+              </div>
+
+              {page === 'register' && (
+                <div className="input-group">
+                  <label>Confirm Password <span>*</span></label>
+                  <input
+                    type="password"
+                    name="confirmPassword"
+                    placeholder="Re-enter your password"
+                    value={form.confirmPassword}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+              )}
+
+              {error && <div className="error-message">{error}</div>}
+              {message && <div className="success-message">{message}</div>}
+
+              <button type="submit" className="submit-button">
+                {page === 'login' ? 'Sign In →' : 'Create Account →'}
+              </button>
+
+            </form>
+
+            <div className="switch-page">
+              {page === 'login'
+                ? "Don't have an account?"
+                : 'Already have an account?'}
+
+              <button
+                type="button"
+                onClick={() => changePage(
+                  page === 'login' ? 'register' : 'login'
+                )}
+              >
+                {page === 'login' ? 'Register Now' : 'Sign In'}
+              </button>
+            </div>
+
+            <div className="form-footer">
+              © 2026 SS Enterprises. All rights reserved.
+            </div>
+
+          </div>
+        </section>
+
+      </div>
+    </div>
+  );
 }
 
-export default App
+export default App;

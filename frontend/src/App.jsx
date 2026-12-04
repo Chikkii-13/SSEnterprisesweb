@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import './index.css';
+import CustomerDashboard from './pages/CustomerDashboard';
+import BookParcel from './pages/BookParcel';
+import TrackParcel from './pages/TrackParcel';
 
 function App() {
-  const [page, setPage] = useState('login');
+ /* const [page, setPage] = useState('login');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -264,7 +267,8 @@ function App() {
 
       </div>
     </div>
-  );
+  );*/
+   return <TrackParcel />;
 }
 
 export default App;

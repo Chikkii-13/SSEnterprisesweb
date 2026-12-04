@@ -1,10 +1,10 @@
-
-import { useState } from "react";
+import React, { useState } from "react";
+import axios from "axios";
 import "./TrackParcel.css";
 
 function TrackParcel() {
+  const [trackingType, setTrackingType] = useState("awb");
   const [trackingNumber, setTrackingNumber] = useState("");
-  const [trackingType, setTrackingType] = useState("AWB");
   const [trackingData, setTrackingData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -13,7 +13,7 @@ function TrackParcel() {
     e.preventDefault();
 
     if (!trackingNumber.trim()) {
-      setError("Please enter your AWB number.");
+      setError("Please enter your tracking number.");
       return;
     }
 
@@ -22,32 +22,23 @@ function TrackParcel() {
     setTrackingData(null);
 
     try {
-      const response = await fetch(
+      const response = await axios.post(
         "http://localhost:5000/api/tracking/track",
         {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            trackingNumber: trackingNumber.trim(),
-            trackingType,
-          }),
+          trackingNumber: trackingNumber.trim(),
+          trackingType: trackingType
         }
       );
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Unable to retrieve tracking details."
-        );
+      if (response.data.success) {
+        setTrackingData(response.data);
+      } else {
+        setError(response.data.message || "Tracking details not found.");
       }
-
-      setTrackingData(data);
     } catch (err) {
       setError(
-        err.message || "Unable to connect to the server."
+        err.response?.data?.message ||
+        "Unable to fetch tracking details. Please try again."
       );
     } finally {
       setLoading(false);
@@ -56,214 +47,166 @@ function TrackParcel() {
 
   return (
     <div className="track-page">
+      <div className="track-container">
 
-      {/* Header */}
-      <header className="track-header">
-        <div className="track-brand">
-          <div className="track-logo">SS</div>
-
-          <div>
-            <h2>SS ENTERPRISES</h2>
-            <span>COURIER & LOGISTICS</span>
-          </div>
+        <div className="track-heading">
+          <span className="track-small-title">SS ENTERPRISES</span>
+          <h1>Track Your Parcel</h1>
+          <p>Track your shipment with your AWB or Order Reference Number.</p>
         </div>
 
-        <a href="/dashboard" className="track-home">
-          Back to Dashboard
-        </a>
-      </header>
+        <div className="track-card">
 
-      {/* Tracking Section */}
-      <section className="track-hero">
+          <h2>Shipment Tracking</h2>
 
-        <span className="track-small-title">
-          SS ENTERPRISES COURIER SERVICES
-        </span>
+          <form onSubmit={handleTrack}>
 
-        <h1>Track Your Shipment</h1>
+            <div className="tracking-options">
 
-        <p>
-          Enter your AWB number to check your parcel's
-          latest tracking information.
-        </p>
+              <label className={trackingType === "awb" ? "selected" : ""}>
+                <input
+                  type="radio"
+                  name="trackingType"
+                  value="awb"
+                  checked={trackingType === "awb"}
+                  onChange={() => {
+                    setTrackingType("awb");
+                    setTrackingData(null);
+                    setError("");
+                  }}
+                />
+                <span>AWB No.</span>
+              </label>
 
-        <form onSubmit={handleTrack} className="track-form">
+              <label className={trackingType === "reference" ? "selected" : ""}>
+                <input
+                  type="radio"
+                  name="trackingType"
+                  value="reference"
+                  checked={trackingType === "reference"}
+                  onChange={() => {
+                    setTrackingType("reference");
+                    setTrackingData(null);
+                    setError("");
+                  }}
+                />
+                <span>Order/Ref. No.</span>
+              </label>
 
-          <div className="track-options">
-            <label>
-              <input
-                type="radio"
-                value="AWB"
-                checked={trackingType === "AWB"}
-                onChange={(e) =>
-                  setTrackingType(e.target.value)
-                }
-              />
-              AWB Number
-            </label>
-          </div>
-
-          <div className="track-input-row">
-            <input
-              type="text"
-              placeholder="Enter your AWB number"
-              value={trackingNumber}
-              onChange={(e) =>
-                setTrackingNumber(e.target.value)
-              }
-              required
-            />
-
-            <button type="submit" disabled={loading}>
-              {loading ? "Tracking..." : "TRACK PARCEL"}
-            </button>
-          </div>
-
-        </form>
-
-        {error && (
-          <div className="track-error">
-            {error}
-          </div>
-        )}
-
-      </section>
-
-      {/* Tracking Results */}
-      {trackingData && (
-        <section className="tracking-result">
-
-          <div className="result-heading">
-            <div>
-              <span>SHIPMENT DETAILS</span>
-              <h2>Tracking Summary</h2>
             </div>
 
-            <span className="result-status">
-              {trackingData.status || "Status unavailable"}
-            </span>
-          </div>
+            <label className="track-input-label">
+              Enter {trackingType === "awb" ? "AWB Number" : "Reference Number"}
+            </label>
 
-          {/* Shipment Information */}
-          <div className="result-number">
-            <span>TRACKING NUMBER</span>
+            <input
+              type="text"
+              className="track-input"
+              placeholder={
+                trackingType === "awb"
+                  ? "Enter your AWB number"
+                  : "Enter your Order/Reference number"
+              }
+              value={trackingNumber}
+              onChange={(e) => setTrackingNumber(e.target.value)}
+            />
 
-            <h2>
-              {trackingData.trackingNumber || trackingNumber}
-            </h2>
+            <button
+              type="submit"
+              className="track-button"
+              disabled={loading}
+            >
+              {loading ? "TRACKING..." : "TRACK PARCEL"}
+            </button>
 
-            <p>
-              Courier: {trackingData.carrier || "Trackon"}
-            </p>
-          </div>
+          </form>
 
-          {/* Tracking History */}
-          <div className="tracking-history">
+          {error && (
+            <div className="track-error">
+              {error}
+            </div>
+          )}
 
-            <h2>Shipment Tracking History</h2>
+        </div>
 
-            <p>Latest available shipment updates</p>
+        {trackingData && (
+          <div className="tracking-result">
 
-            {Array.isArray(trackingData.events) &&
-            trackingData.events.length > 0 ? (
+            <div className="result-header">
+              <div>
+                <span className="result-label">TRACKING NUMBER</span>
+                <h2>{trackingData.trackingNumber}</h2>
+              </div>
 
+              <span className="status-badge">
+                {trackingData.status || "Information unavailable"}
+              </span>
+            </div>
+
+            <div className="result-details">
+
+              <div className="detail-box">
+                <span>Courier</span>
+                <strong>{trackingData.carrier || "Trackon"}</strong>
+              </div>
+
+              <div className="detail-box">
+                <span>Booking Date</span>
+                <strong>{trackingData.bookingDate || "Not available"}</strong>
+              </div>
+
+              <div className="detail-box">
+                <span>Expected Delivery</span>
+                <strong>{trackingData.expectedDelivery || "Not available"}</strong>
+              </div>
+
+            </div>
+
+            <h3 className="history-heading">Tracking History</h3>
+
+            {trackingData.events && trackingData.events.length > 0 ? (
               <div className="tracking-timeline">
-
                 {trackingData.events.map((event, index) => (
-                  <div
-                    className="timeline-item"
-                    key={index}
-                  >
+                  <div className="timeline-item" key={index}>
                     <div className="timeline-dot"></div>
 
                     <div className="timeline-content">
-
-                      <h3>
-                        {event.status || "Shipment Update"}
-                      </h3>
-
+                      <h4>{event.status || "Shipment Update"}</h4>
                       <span>
-                        {event.date || "Date unavailable"}
-                        {event.time
-                          ? ` • ${event.time}`
-                          : ""}
+                        {event.date || ""}
+                        {event.time ? ` | ${event.time}` : ""}
                       </span>
-
-                      {event.location && (
-                        <p>{event.location}</p>
-                      )}
-
+                      {event.message && <p>{event.message}</p>}
                     </div>
                   </div>
                 ))}
-
               </div>
-
             ) : (
-              <div className="no-history">
-                No tracking updates are available yet.
-              </div>
+              <p className="no-events">No tracking history is available.</p>
             )}
 
-          </div>
+            {trackingData.proofOfDelivery &&
+              trackingData.proofOfDelivery.length > 0 && (
+                <div className="pod-section">
+                  <h3>Proof of Delivery</h3>
 
-          {/* Proof of Delivery */}
-          <div className="pod-section">
-
-            <h2>Proof of Delivery</h2>
-
-            {Array.isArray(trackingData.proofOfDelivery) &&
-            trackingData.proofOfDelivery.length > 0 ? (
-
-              trackingData.proofOfDelivery.map((pod, index) => (
-
-                <div
-                  className="pod-image-container"
-                  key={index}
-                >
-
-                  <img
-                    src={pod.url}
-                    alt="Trackon Proof of Delivery"
-                    className="pod-image"
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      window.open(
-                        pod.url,
-                        "_blank",
-                        "noopener,noreferrer"
-                      )
-                    }
-                    disabled={!pod.url}
-                  >
-                    View / Print Proof of Delivery
-                  </button>
-
+                  {trackingData.proofOfDelivery.map((pod, index) => (
+                    <a
+                      key={index}
+                      href={pod.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      View POD {index + 1}
+                    </a>
+                  ))}
                 </div>
-
-              ))
-
-            ) : (
-              <p>
-                Proof of Delivery is not available for this shipment.
-              </p>
-            )}
+              )}
 
           </div>
+        )}
 
-        </section>
-      )}
-
-      {/* Footer */}
-      <footer className="track-footer">
-        <p>
-          © SS Enterprises | Courier & Logistics Services
-        </p>
-      </footer>
-
+      </div>
     </div>
   );
 }

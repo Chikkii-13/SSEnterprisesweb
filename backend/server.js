@@ -18,261 +18,199 @@ app.use(cors({
 
 app.use(express.json());
 
-const PORT = process.env.PORT || 5000;
+const PORT = 5000;
+const AFTERSHIP_URL = "https://api.aftership.com/tracking/2026-07";
+const API_KEY = process.env.AFTERSHIP_API_KEY;
 
-const AFTERSHIP_URL =
-  "https://api.aftership.com/tracking/2026-07";
-
-const AFTERSHIP_HEADERS = {
-  "as-api-key": process.env.AFTERSHIP_API_KEY,
-  "Content-Type": "application/json"
-};
-
-// Check whether API key exists
-function checkApiKey() {
-  return (
-    process.env.AFTERSHIP_API_KEY &&
-    process.env.AFTERSHIP_API_KEY.trim().length > 0
-  );
-}
-
-// Find an existing tracking record
-async function findTracking(number) {
-  const response = await axios.get(
-    `${AFTERSHIP_URL}/trackings`,
-    {
-      headers: AFTERSHIP_HEADERS,
-      params: {
-        tracking_numbers: number,
-        slug: "trackon"
-      }
-    }
-  );
-
-  const records = response.data?.data?.trackings || [];
-
-  return records.find(
-    item =>
-      item.tracking_number?.toLowerCase() ===
-      number.toLowerCase()
-  ) || null;
-}
-
-// Get complete tracking details, including POD
-async function getTrackingDetails(id) {
-  const response = await axios.get(
-    `${AFTERSHIP_URL}/trackings/${id}`,
-    {
-      headers: AFTERSHIP_HEADERS
-    }
-  );
-
-  return response.data?.data;
-}
-
-// Home route
-app.get("/", (req, res) => {
-  res.send("SS Enterprises Tracking Server is Running!");
+const aftership = axios.create({
+  baseURL: AFTERSHIP_URL,
+  headers: {
+    "Content-Type": "application/json",
+    "as-api-key": API_KEY
+  }
 });
 
-// Track parcel route
+async function findTracking(number) {
+  const response = await aftership.get("/trackings", {
+    params: {
+      tracking_numbers: number,
+      slug: "trackon"
+    }
+  });
+
+  const trackings = response.data?.data?.trackings || [];
+
+  return trackings.length > 0 ? trackings[0] : null;
+}
+
+async function createTracking(number) {
+  const response = await aftership.post("/trackings", {
+    tracking_number: number,
+    slug: "trackon"
+  });
+
+  return response.data?.data?.tracking;
+}
+
+async function getTrackingDetails(id) {
+  const response = await aftership.get(`/trackings/${id}`);
+
+  return response.data?.data?.tracking;
+}
+
+function formatDate(dateValue) {
+  if (!dateValue) return "";
+
+  const date = new Date(dateValue);
+
+  if (Number.isNaN(date.getTime())) {
+    return dateValue;
+  }
+
+  return date.toLocaleDateString("en-IN");
+}
+
+function formatTime(dateValue) {
+  if (!dateValue) return "";
+
+  const date = new Date(dateValue);
+
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  return date.toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
 app.post("/api/tracking/track", async (req, res) => {
   try {
-    const { trackingNumber } = req.body;
+    const { trackingNumber, trackingType } = req.body;
+
+    console.log("Tracking request received:", {
+      trackingNumber,
+      trackingType
+    });
 
     if (!trackingNumber || !trackingNumber.trim()) {
       return res.status(400).json({
         success: false,
-        message: "Please enter your AWB or POD number."
+        message: "Tracking number is required."
       });
     }
 
-    if (!checkApiKey()) {
+    if (trackingType === "reference") {
+      return res.status(501).json({
+        success: false,
+        message:
+          "Reference number is different from AWB. Trackon's authorized Order/Ref. No. lookup API is required to search this number."
+      });
+    }
+
+    if (trackingType !== "awb") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid tracking type."
+      });
+    }
+
+    if (!API_KEY) {
       return res.status(500).json({
         success: false,
-        message: "AfterShip API key is missing. Check backend/.env."
+        message: "AfterShip API key is missing in backend .env file."
       });
     }
 
-    const number = trackingNumber.trim();
+    let tracking = await findTracking(trackingNumber.trim());
 
-    console.log("Tracking request:", number);
-
-    // Step 1: Check if tracking already exists
-    let tracking = await findTracking(number);
-
-    // Step 2: Create tracking only if it does not exist
     if (!tracking) {
-      console.log("New tracking. Creating record...");
-
-      try {
-        const createResponse = await axios.post(
-          `${AFTERSHIP_URL}/trackings`,
-          {
-            tracking_number: number,
-            slug: "trackon"
-          },
-          {
-            headers: AFTERSHIP_HEADERS
-          }
-        );
-
-        tracking =
-          createResponse.data?.data?.tracking ||
-          createResponse.data?.data;
-
-      } catch (createError) {
-        // If another request created it already, search again
-        tracking = await findTracking(number);
-
-        if (!tracking) {
-          throw createError;
-        }
-      }
-    } else {
-      console.log("Existing tracking found.");
+      tracking = await createTracking(trackingNumber.trim());
     }
 
-    if (!tracking?.id) {
+    if (!tracking || !tracking.id) {
       return res.status(404).json({
         success: false,
-        message: "Tracking record could not be found."
+        message: "Tracking record not found."
       });
     }
 
-    // Step 3: Fetch complete tracking details
     const result = await getTrackingDetails(tracking.id);
 
     if (!result) {
       return res.status(404).json({
         success: false,
-        message: "Tracking details are not available yet."
+        message: "Tracking details are not available."
       });
     }
 
-    // Step 4: Prepare shipment checkpoints
     const checkpoints = result.checkpoints || [];
 
-    const events = checkpoints.map(checkpoint => {
-      const dateTime = checkpoint.checkpoint_time
-        ? new Date(checkpoint.checkpoint_time)
-        : null;
-
-      const location = [
-        checkpoint.city,
-        checkpoint.state,
-        checkpoint.country_region_name
-      ].filter(Boolean).join(", ");
-
-      return {
+    const events = checkpoints
+      .map((checkpoint) => ({
         status:
           checkpoint.message ||
           checkpoint.tag ||
-          "Shipment update",
+          "Shipment Update",
 
-        location: location || "Location unavailable",
+        location:
+          [
+            checkpoint.city,
+            checkpoint.state,
+            checkpoint.country_name
+          ]
+            .filter(Boolean)
+            .join(", ") || "Location not available",
 
-        date: dateTime && !isNaN(dateTime)
-          ? dateTime.toLocaleDateString("en-IN")
-          : "",
+        date: formatDate(checkpoint.checkpoint_time),
+        time: formatTime(checkpoint.checkpoint_time),
+        message: checkpoint.message || ""
+      }))
+      .reverse();
 
-        time: dateTime && !isNaN(dateTime)
-          ? dateTime.toLocaleTimeString("en-IN")
-          : ""
-      };
-    });
+    const proofOfDelivery = (result.proof_of_delivery || [])
+      .map((pod) => ({
+        type: pod.type,
+        url: pod.url
+      }))
+      .filter((pod) => pod.url);
 
-    const lastCheckpoint = checkpoints.length
-      ? checkpoints[checkpoints.length - 1]
-      : null;
-
-    const currentLocation = lastCheckpoint
-      ? [
-          lastCheckpoint.city,
-          lastCheckpoint.state,
-          lastCheckpoint.country_region_name
-        ].filter(Boolean).join(", ")
-      : "Not updated yet";
-
-    // Step 5: Get actual Proof of Delivery records
-    const proofOfDelivery = (
-      result.proof_of_delivery || []
-    ).map(pod => ({
-      type: pod.type,
-      url: pod.url
-    })).filter(pod => pod.url);
-
-    console.log(
-      "Proof of Delivery records found:",
-      proofOfDelivery.length
-    );
-
-    // Step 6: Send details to React
-    res.json({
+    return res.json({
       success: true,
-
       trackingNumber: result.tracking_number,
-
-      carrier: result.slug,
-
-      status:
-        result.subtag_message ||
-        result.tag ||
-        "Information received",
-
-      currentLocation,
-
-      bookingDate: result.created_at || "",
-
+      carrier: "Trackon",
+      status: result.tag || "Information unavailable",
+      currentLocation:
+        result.last_checkpoint?.location || "",
+      bookingDate: result.ship_date
+        ? formatDate(result.ship_date)
+        : "",
       expectedDelivery:
-        result.courier_estimated_delivery_date
-          ?.estimated_delivery_date ||
-        result.aftership_estimated_delivery_date
-          ?.estimated_delivery_date ||
+        result.expected_delivery ||
         "",
-
       events,
-
-      // Actual Trackon POD image/document URLs
       proofOfDelivery
     });
 
-    console.log("Tracking details sent successfully.");
-
   } catch (error) {
-    const statusCode = error.response?.status || 500;
-
-    const apiError = error.response?.data;
-
     console.error(
-      "AfterShip Error:",
-      apiError || error.message
+      "Tracking error:",
+      error.response?.data || error.message
     );
 
-    let message =
-      apiError?.meta?.message ||
-      "Unable to retrieve tracking details. Please try again.";
-
-    if (statusCode === 403) {
-      message =
-        "AfterShip access denied. Check API permissions and account access.";
-    }
-
-    if (statusCode === 401) {
-      message =
-        "Invalid AfterShip API key. Check your backend .env file.";
-    }
-
-    res.status(statusCode).json({
+    return res.status(
+      error.response?.status || 500
+    ).json({
       success: false,
-      message
+      message:
+        error.response?.data?.meta?.message ||
+        error.response?.data?.message ||
+        "Unable to fetch tracking details."
     });
   }
 });
 
-// Start server
 app.listen(PORT, () => {
-  console.log(
-    `SS Enterprises server running on port ${PORT}`
-  );
+  console.log(`SS Enterprises backend running on port ${PORT}`);
 });

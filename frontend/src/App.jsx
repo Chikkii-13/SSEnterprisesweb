@@ -1,97 +1,170 @@
-import { useState } from 'react';
-import './index.css';
-import CustomerDashboard from './pages/CustomerDashboard';
-import BookParcel from './pages/BookParcel';
-import TrackParcel from './pages/TrackParcel';
+
+import React, { useState } from "react";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  Link,
+  useNavigate,
+  Outlet
+} from "react-router-dom";
+
+import "./index.css";
+import "./App.css";
+
+import CustomerDashboard from "./pages/CustomerDashboard";
+import BookParcel from "./pages/BookParcel";
+import TrackParcel from "./pages/TrackParcel";
 import MyBooking from "./pages/MyBooking";
 import RateCard from "./pages/RateCard";
 import Profile from "./pages/Profile";
+import AdminDashboard from "./pages/AdminDashboard";
 
-function App() {
- /* const [page, setPage] = useState('login');
+// LOGIN AND REGISTER
+
+function Login() {
+  const navigate = useNavigate();
+
+  const [page, setPage] = useState("login");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
+  const [error, setError] = useState("");
 
   const [form, setForm] = useState({
-    name: '',
-    email: '',
-    mobile: '',
-    emergency: '',
-    password: '',
-    confirmPassword: ''
+    name: "",
+    email: "",
+    mobile: "",
+    emergency: "",
+    password: "",
+    confirmPassword: ""
   });
 
   const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value
-    });
-    setError('');
-    setMessage('');
-  };
-
-  const validEmail = (email) => {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+    setForm({ ...form, [e.target.name]: e.target.value });
+    setError("");
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setError('');
-    setMessage('');
+    setError("");
 
-    if (!validEmail(form.email)) {
-      setError('Please enter a valid email address.');
-      return;
-    }
+    const email = form.email.trim().toLowerCase();
 
-    if (page === 'register') {
+    if (page === "register") {
       if (!form.name.trim()) {
-        setError('Please enter your full name.');
+        setError("Enter your full name.");
+        return;
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        setError("Enter a valid email address.");
         return;
       }
 
       if (!/^[0-9]{10}$/.test(form.mobile)) {
-        setError('Enter a valid 10-digit mobile number.');
+        setError("Enter a valid mobile number.");
         return;
       }
 
       if (!/^[0-9]{10}$/.test(form.emergency)) {
-        setError('Enter a valid 10-digit emergency number.');
+        setError("Enter a valid emergency number.");
         return;
       }
 
       if (form.password.length < 8) {
-        setError('Password must contain at least 8 characters.');
+        setError("Password must contain at least 8 characters.");
         return;
       }
 
       if (form.password !== form.confirmPassword) {
-        setError('Passwords do not match.');
+        setError("Passwords do not match.");
         return;
       }
 
-      setMessage('Registration details are valid! Account creation will be connected to the backend next.');
-    } else {
-      if (!form.password) {
-        setError('Please enter your password.');
+      const users = JSON.parse(
+        localStorage.getItem("ssUsers") || "[]"
+      );
+
+      if (users.some(user => user.email.toLowerCase() === email)) {
+        setError("Email already registered.");
         return;
       }
 
-      setMessage('Login form is ready. Authentication will be connected to the backend next.');
+      users.push({
+        name: form.name.trim(),
+        email,
+        mobile: form.mobile,
+        emergency: form.emergency,
+        password: form.password,
+        role: "customer"
+      });
+
+      localStorage.setItem("ssUsers", JSON.stringify(users));
+
+      alert("Registration successful! Please login.");
+
+      setForm({
+        name: "",
+        email,
+        mobile: "",
+        emergency: "",
+        password: "",
+        confirmPassword: ""
+      });
+
+      setPage("login");
+      return;
     }
-  };
 
-  const changePage = (newPage) => {
-    setPage(newPage);
-    setError('');
-    setMessage('');
-    setShowPassword(false);
+    // DEMO ADMIN LOGIN
+    if (
+      email === "admin123@gmail.com" &&
+      form.password === "Admin@123"
+    ) {
+      localStorage.setItem(
+        "ssCurrentUser",
+        JSON.stringify({
+          name: "SS Enterprises Admin",
+          email,
+          role: "admin"
+        })
+      );
+
+      navigate("/admin");
+      return;
+    }
+
+    // CUSTOMER LOGIN
+    const users = JSON.parse(
+      localStorage.getItem("ssUsers") || "[]"
+    );
+
+    const customer = users.find(
+      user =>
+        user.email.toLowerCase() === email &&
+        user.password === form.password
+    );
+
+    if (customer) {
+      localStorage.setItem(
+        "ssCurrentUser",
+        JSON.stringify({
+          name: customer.name,
+          email: customer.email,
+          mobile: customer.mobile,
+          emergency: customer.emergency,
+          role: "customer"
+        })
+      );
+
+      navigate("/dashboard");
+    } else {
+      setError("Invalid email or password.");
+    }
   };
 
   return (
     <div className="page-container">
-
       <div className="main-card">
 
         <section className="brand-panel">
@@ -103,8 +176,8 @@ function App() {
           <div className="brand-content">
             <div className="delivery-icon">📦</div>
             <p className="small-heading">SMART COURIER SOLUTIONS</p>
-            <h1>Delivering Trust,<br />
-              Every Single Mile.</h1>
+            <h1>Delivering Trust,<br />Every Single Mile.</h1>
+
             <p className="brand-description">
               Your trusted partner for secure parcel delivery,
               shipment tracking and reliable logistics solutions.
@@ -118,7 +191,6 @@ function App() {
         </section>
 
         <section className="form-panel">
-
           <div className="mobile-brand">
             <div className="brand-icon">SS</div>
             <span>SS ENTERPRISES</span>
@@ -128,40 +200,41 @@ function App() {
 
             <div className="welcome-text">
               <p className="eyebrow">
-                {page === 'login' ? 'WELCOME BACK' : 'JOIN OUR COMMUNITY'}
+                {page === "login"
+                  ? "WELCOME BACK"
+                  : "JOIN OUR COMMUNITY"}
               </p>
 
               <h2>
-                {page === 'login' ? 'Sign in to your account' : 'Create your account'}
+                {page === "login"
+                  ? "Sign in to your account"
+                  : "Create your account"}
               </h2>
 
               <p>
-                {page === 'login'
-                  ? 'Enter your details to continue.'
-                  : 'Fill in your details to get started with us.'}
+                {page === "login"
+                  ? "Enter your details to continue."
+                  : "Fill in your details to get started."}
               </p>
             </div>
 
             <form onSubmit={handleSubmit}>
 
-              {page === 'register' && (
-                <>
-                  <div className="input-group">
-                    <label>Full Name <span>*</span></label>
-                    <input
-                      type="text"
-                      name="name"
-                      placeholder="Enter your full name"
-                      value={form.name}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-                </>
+              {page === "register" && (
+                <div className="input-group">
+                  <label>Full Name *</label>
+                  <input
+                    name="name"
+                    placeholder="Enter your full name"
+                    value={form.name}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
               )}
 
               <div className="input-group">
-                <label>Email Address <span>*</span></label>
+                <label>Email Address *</label>
                 <input
                   type="email"
                   name="email"
@@ -172,30 +245,30 @@ function App() {
                 />
               </div>
 
-              {page === 'register' && (
+              {page === "register" && (
                 <>
                   <div className="input-group">
-                    <label>Mobile Number <span>*</span></label>
+                    <label>Mobile Number *</label>
                     <input
                       type="tel"
                       name="mobile"
-                      placeholder="Enter 10-digit mobile number"
+                      maxLength="10"
+                      placeholder="10-digit mobile number"
                       value={form.mobile}
                       onChange={handleChange}
-                      maxLength="10"
                       required
                     />
                   </div>
 
                   <div className="input-group">
-                    <label>Emergency Contact Number <span>*</span></label>
+                    <label>Emergency Contact *</label>
                     <input
                       type="tel"
                       name="emergency"
-                      placeholder="Enter emergency number"
+                      maxLength="10"
+                      placeholder="Emergency contact number"
                       value={form.emergency}
                       onChange={handleChange}
-                      maxLength="10"
                       required
                     />
                   </div>
@@ -203,29 +276,31 @@ function App() {
               )}
 
               <div className="input-group">
-                <label>Password <span>*</span></label>
+                <label>Password *</label>
+
                 <div className="password-box">
                   <input
-                    type={showPassword ? 'text' : 'password'}
+                    type={showPassword ? "text" : "password"}
                     name="password"
                     placeholder="Enter your password"
                     value={form.password}
                     onChange={handleChange}
                     required
                   />
+
                   <button
                     type="button"
                     className="show-password"
                     onClick={() => setShowPassword(!showPassword)}
                   >
-                    {showPassword ? 'Hide' : 'Show'}
+                    {showPassword ? "Hide" : "Show"}
                   </button>
                 </div>
               </div>
 
-              {page === 'register' && (
+              {page === "register" && (
                 <div className="input-group">
-                  <label>Confirm Password <span>*</span></label>
+                  <label>Confirm Password *</label>
                   <input
                     type="password"
                     name="confirmPassword"
@@ -237,27 +312,29 @@ function App() {
                 </div>
               )}
 
-              {error && <div className="error-message">{error}</div>}
-              {message && <div className="success-message">{message}</div>}
+              {error && (
+                <div className="error-message">{error}</div>
+              )}
 
               <button type="submit" className="submit-button">
-                {page === 'login' ? 'Sign In →' : 'Create Account →'}
+                {page === "login" ? "Sign In →" : "Create Account →"}
               </button>
 
             </form>
 
             <div className="switch-page">
-              {page === 'login'
+              {page === "login"
                 ? "Don't have an account?"
-                : 'Already have an account?'}
+                : "Already have an account?"}
 
               <button
                 type="button"
-                onClick={() => changePage(
-                  page === 'login' ? 'register' : 'login'
-                )}
+                onClick={() => {
+                  setPage(page === "login" ? "register" : "login");
+                  setError("");
+                }}
               >
-                {page === 'login' ? 'Register Now' : 'Sign In'}
+                {page === "login" ? "Register Now" : "Sign In"}
               </button>
             </div>
 
@@ -267,11 +344,114 @@ function App() {
 
           </div>
         </section>
-
       </div>
     </div>
-  );*/
-   return <Profile />;
+  );
+}
+
+// PROTECTED ROUTE
+
+function ProtectedRoute({ role }) {
+  const currentUser = JSON.parse(
+    localStorage.getItem("ssCurrentUser") || "null"
+  );
+
+  if (!currentUser || currentUser.role !== role) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return <Outlet />;
+}
+
+// CUSTOMER AND ADMIN LAYOUT
+
+function Navigation() {
+  const navigate = useNavigate();
+
+  const user = JSON.parse(
+    localStorage.getItem("ssCurrentUser") || "null"
+  );
+
+  const logout = () => {
+    localStorage.removeItem("ssCurrentUser");
+    navigate("/login", { replace: true });
+  };
+
+  return (
+    <div className="app-layout">
+
+      <aside className="app-sidebar">
+
+        <h2>SS ENTERPRISES</h2>
+
+        <nav>
+          {user?.role === "customer" ? (
+            <>
+              <Link to="/dashboard">Dashboard</Link>
+              <Link to="/book-parcel">Book a Parcel</Link>
+              <Link to="/track-parcel">Track Parcel</Link>
+              <Link to="/my-booking">My Booking</Link>
+              <Link to="/rate-card">Rate Card</Link>
+              <Link to="/profile">My Profile</Link>
+            </>
+          ) : (
+            <Link to="/admin">Admin Dashboard</Link>
+          )}
+        </nav>
+
+        <button
+          onClick={logout}
+          className="logout-button"
+        >
+          Logout
+        </button>
+
+      </aside>
+
+      <main className="app-content">
+        <Outlet />
+      </main>
+
+    </div>
+  );
+}
+
+// MAIN APP
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+
+        <Route path="/login" element={<Login />} />
+
+        {/* CUSTOMER ROUTES */}
+
+        <Route element={<ProtectedRoute role="customer" />}>
+          <Route element={<Navigation />}>
+            <Route path="/dashboard" element={<CustomerDashboard />} />
+            <Route path="/book-parcel" element={<BookParcel />} />
+            <Route path="/track-parcel" element={<TrackParcel />} />
+            <Route path="/my-booking" element={<MyBooking />} />
+            <Route path="/rate-card" element={<RateCard />} />
+            <Route path="/profile" element={<Profile />} />
+          </Route>
+        </Route>
+
+        {/* ADMIN ROUTE */}
+
+        <Route element={<ProtectedRoute role="admin" />}>
+          <Route element={<Navigation />}>
+            <Route path="/admin" element={<AdminDashboard />} />
+          </Route>
+        </Route>
+
+        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+
+      </Routes>
+    </BrowserRouter>
+  );
 }
 
 export default App;

@@ -1,6 +1,7 @@
 
 import React from "react";
 import "./MyBooking.css";
+import Footer from "../components/Footer";
 
 function MyBooking() {
   const bookings = [
@@ -28,97 +29,135 @@ function MyBooking() {
     }
   ];
 
+  const totalBookings = bookings.length;
+  const inTransit = bookings.filter(b => b.status === "In Transit").length;
+  const delivered = bookings.filter(b => b.status === "Delivered").length;
+
   return (
     <div className="mybooking-page">
 
       <div className="booking-header">
         <div>
+          <span className="booking-eyebrow">SHIPMENT MANAGEMENT</span>
           <h1>My Bookings</h1>
-          <p>Manage and track all your courier bookings.</p>
+          <p>Keep track of every parcel, all in one place.</p>
         </div>
-        <span className="booking-total">
-          {bookings.length} Bookings
-        </span>
+
+        <div className="booking-total">
+          <span className="total-icon">▤</span>
+          <div>
+            <strong>{totalBookings}</strong>
+            <span>Total Shipments</span>
+          </div>
+        </div>
       </div>
 
       <div className="booking-summary">
+
         <div className="summary-card">
-          <h3>Total Bookings</h3>
-          <h2>{bookings.length}</h2>
+          <div className="summary-icon">▤</div>
+          <div>
+            <span>Total Bookings</span>
+            <h2>{totalBookings}</h2>
+            <small>All shipments</small>
+          </div>
         </div>
 
         <div className="summary-card">
-          <h3>In Transit</h3>
-          <h2>{bookings.filter(b => b.status === "In Transit").length}</h2>
+          <div className="summary-icon transit-icon">↗</div>
+          <div>
+            <span>In Transit</span>
+            <h2>{inTransit}</h2>
+            <small>On the way</small>
+          </div>
         </div>
 
         <div className="summary-card">
-          <h3>Delivered</h3>
-          <h2>{bookings.filter(b => b.status === "Delivered").length}</h2>
+          <div className="summary-icon delivered-icon">✓</div>
+          <div>
+            <span>Delivered</span>
+            <h2>{delivered}</h2>
+            <small>Successfully delivered</small>
+          </div>
         </div>
+
       </div>
 
       <div className="booking-list">
-        <h2>Booking History</h2>
 
-        {bookings.map((booking) => (
-          <div className="booking-card" key={booking.id}>
-
-            <div className="booking-card-top">
-              <div>
-                <span className="booking-label">AWB Number</span>
-                <h3>{booking.awb}</h3>
-              </div>
-
-              <span className={`booking-status ${
-                booking.status === "Delivered" ? "delivered" : "transit"
-              }`}>
-                {booking.status}
-              </span>
-            </div>
-
-            <div className="booking-details">
-              <div>
-                <span>Receiver</span>
-                <strong>{booking.receiver}</strong>
-              </div>
-
-              <div>
-                <span>Destination</span>
-                <strong>{booking.destination}</strong>
-              </div>
-
-              <div>
-                <span>Booking Date</span>
-                <strong>{booking.date}</strong>
-              </div>
-
-              <div>
-                <span>Weight</span>
-                <strong>{booking.weight}</strong>
-              </div>
-
-              <div>
-                <span>Amount</span>
-                <strong>{booking.amount}</strong>
-              </div>
-
-              <div>
-                <span>Payment</span>
-                <strong>{booking.payment}</strong>
-              </div>
-            </div>
-
+        <div className="booking-list-header">
+          <div>
+            <h2>Booking History</h2>
+            <p>View your recent courier shipments and payment details.</p>
           </div>
-        ))}
+          <span className="history-count">{totalBookings} Records</span>
+        </div>
 
-        {bookings.length === 0 && (
-          <p className="empty-bookings">
-            You haven't made any bookings yet.
-          </p>
+        {bookings.length > 0 ? (
+          bookings.map((booking) => (
+            <div className="booking-card" key={booking.id}>
+
+              <div className="booking-card-top">
+                <div className="awb-info">
+                  <span className="booking-label">AWB NUMBER</span>
+                  <h3>{booking.awb}</h3>
+                  <span className="booking-date">{booking.date}</span>
+                </div>
+
+                <div className="booking-badges">
+                  <span className={`booking-status ${
+                    booking.status === "Delivered" ? "delivered" : "transit"
+                  }`}>
+                    <span className="status-dot"></span>
+                    {booking.status}
+                  </span>
+
+                  <span className={`payment-status ${
+                    booking.payment === "Paid" ? "paid" : "unpaid"
+                  }`}>
+                    {booking.payment}
+                  </span>
+                </div>
+              </div>
+
+              <div className="booking-divider"></div>
+
+              <div className="booking-details">
+
+                <div className="booking-detail">
+                  <span>RECEIVER</span>
+                  <strong>{booking.receiver}</strong>
+                </div>
+
+                <div className="booking-detail">
+                  <span>DESTINATION</span>
+                  <strong>{booking.destination}</strong>
+                </div>
+
+                <div className="booking-detail">
+                  <span>WEIGHT</span>
+                  <strong>{booking.weight}</strong>
+                </div>
+
+                <div className="booking-detail">
+                  <span>BOOKING AMOUNT</span>
+                  <strong className="booking-amount">{booking.amount}</strong>
+                </div>
+
+              </div>
+
+            </div>
+          ))
+        ) : (
+          <div className="empty-bookings">
+            <div className="empty-icon">▤</div>
+            <h3>No bookings yet</h3>
+            <p>Your courier booking history will appear here.</p>
+          </div>
         )}
-      </div>
 
+      </div>
+<Footer/>
     </div>
   );
 }

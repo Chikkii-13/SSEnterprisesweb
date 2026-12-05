@@ -1,6 +1,7 @@
 
 import React, { useState } from "react";
 import "./Profile.css";
+import Footer from "../components/Footer";
 
 function Profile() {
   const [isEditing, setIsEditing] = useState(false);
@@ -171,7 +172,7 @@ function Profile() {
 
         </div>
       </div>
-
+<Footer/>
     </div>
   );
 }

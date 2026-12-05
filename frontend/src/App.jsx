@@ -382,7 +382,7 @@ function Navigation() {
 
       <aside className="app-sidebar">
 
-        <h2>SS ENTERPRISES</h2>
+        <h2>S S ENTERPRISES <br /><span  className="highlight-text">Shravani Express Services</span></h2>
 
         <nav>
           {user?.role === "customer" ? (

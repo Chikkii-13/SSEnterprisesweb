@@ -402,7 +402,12 @@ tbody tr:hover {
   font-size: 13px;
   margin-bottom: 15px;
 }
-
+.app-sidebar .highlight-text {
+  color: #b88755;
+  font-size: 14px !important;
+  font-weight: 700;
+  text-transform: uppercase;
+}
 /* =================================
    SCROLLBAR
 ================================= */

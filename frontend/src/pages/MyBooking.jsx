@@ -30,134 +30,223 @@ function MyBooking() {
   ];
 
   const totalBookings = bookings.length;
-  const inTransit = bookings.filter(b => b.status === "In Transit").length;
-  const delivered = bookings.filter(b => b.status === "Delivered").length;
+  const inTransit = bookings.filter(
+    (b) => b.status === "In Transit"
+  ).length;
+  const delivered = bookings.filter(
+    (b) => b.status === "Delivered"
+  ).length;
 
   return (
     <div className="mybooking-page">
 
+      {/* PAGE HEADER */}
       <div className="booking-header">
-        <div>
-          <span className="booking-eyebrow">SHIPMENT MANAGEMENT</span>
-          <h1>My Bookings</h1>
-          <p>Keep track of every parcel, all in one place.</p>
+        <div className="booking-heading-content">
+          <span className="booking-eyebrow">
+            <span className="eyebrow-line"></span>
+            SHIPMENT MANAGEMENT
+          </span>
+
+          <h1>My <span>Bookings</span></h1>
+
+          <p>
+            Every shipment, every destination, all organised in one place.
+          </p>
         </div>
 
-        <div className="booking-total">
-          <span className="total-icon">▤</span>
-          <div>
-            <strong>{totalBookings}</strong>
-            <span>Total Shipments</span>
+        <div className="booking-header-right">
+          <div className="booking-total">
+            <div className="total-icon">▤</div>
+            <div>
+              <strong>{totalBookings}</strong>
+              <span>Total Shipments</span>
+            </div>
           </div>
         </div>
       </div>
 
+      {/* SUMMARY CARDS */}
       <div className="booking-summary">
 
-        <div className="summary-card">
-          <div className="summary-icon">▤</div>
+        <div className="summary-card total-card">
+          <div className="summary-top">
+            <span className="summary-icon">▤</span>
+            <span className="summary-caption">ALL TIME</span>
+          </div>
+
           <div>
-            <span>Total Bookings</span>
             <h2>{totalBookings}</h2>
-            <small>All shipments</small>
+            <span className="summary-title">Total Bookings</span>
+            <p>Your complete shipment history</p>
           </div>
         </div>
 
-        <div className="summary-card">
-          <div className="summary-icon transit-icon">↗</div>
+        <div className="summary-card transit-card">
+          <div className="summary-top">
+            <span className="summary-icon">↗</span>
+            <span className="summary-caption">ON THE WAY</span>
+          </div>
+
           <div>
-            <span>In Transit</span>
             <h2>{inTransit}</h2>
-            <small>On the way</small>
+            <span className="summary-title">In Transit</span>
+            <p>Shipments currently moving</p>
           </div>
         </div>
 
-        <div className="summary-card">
-          <div className="summary-icon delivered-icon">✓</div>
+        <div className="summary-card delivered-card">
+          <div className="summary-top">
+            <span className="summary-icon">✓</span>
+            <span className="summary-caption">COMPLETED</span>
+          </div>
+
           <div>
-            <span>Delivered</span>
             <h2>{delivered}</h2>
-            <small>Successfully delivered</small>
+            <span className="summary-title">Delivered</span>
+            <p>Successfully completed shipments</p>
           </div>
         </div>
 
       </div>
 
-      <div className="booking-list">
+      {/* BOOKING HISTORY */}
+      <section className="booking-list">
 
         <div className="booking-list-header">
           <div>
+            <span className="booking-section-label">
+              YOUR SHIPMENTS
+            </span>
             <h2>Booking History</h2>
-            <p>View your recent courier shipments and payment details.</p>
+            <p>
+              Review your parcel details, shipment progress and payments.
+            </p>
           </div>
-          <span className="history-count">{totalBookings} Records</span>
+
+          <span className="history-count">
+            {totalBookings} Records
+          </span>
         </div>
 
-        {bookings.length > 0 ? (
-          bookings.map((booking) => (
-            <div className="booking-card" key={booking.id}>
+        <div className="booking-list-content">
 
-              <div className="booking-card-top">
-                <div className="awb-info">
-                  <span className="booking-label">AWB NUMBER</span>
-                  <h3>{booking.awb}</h3>
-                  <span className="booking-date">{booking.date}</span>
+          {bookings.length > 0 ? (
+            bookings.map((booking) => (
+              <article className="booking-card" key={booking.id}>
+
+                {/* CARD TOP */}
+                <div className="booking-card-top">
+
+                  <div className="awb-info">
+                    <div className="booking-label-row">
+                      <span className="booking-label">AWB NUMBER</span>
+                      <span className="booking-mini-dot"></span>
+                      <span className="booking-date">{booking.date}</span>
+                    </div>
+
+                    <h3>{booking.awb}</h3>
+                  </div>
+
+                  <div className="booking-badges">
+
+                    <span
+                      className={`booking-status ${
+                        booking.status === "Delivered"
+                          ? "delivered"
+                          : "transit"
+                      }`}
+                    >
+                      <span className="status-dot"></span>
+                      {booking.status}
+                    </span>
+
+                    <span
+                      className={`payment-status ${
+                        booking.payment === "Paid"
+                          ? "paid"
+                          : "unpaid"
+                      }`}
+                    >
+                      <span>₹</span> {booking.payment}
+                    </span>
+
+                  </div>
                 </div>
 
-                <div className="booking-badges">
-                  <span className={`booking-status ${
-                    booking.status === "Delivered" ? "delivered" : "transit"
-                  }`}>
-                    <span className="status-dot"></span>
-                    {booking.status}
+                <div className="booking-divider"></div>
+
+                {/* BOOKING DETAILS */}
+                <div className="booking-details">
+
+                  <div className="booking-detail">
+                    <span className="detail-icon">♙</span>
+                    <div>
+                      <span>RECEIVER</span>
+                      <strong>{booking.receiver}</strong>
+                    </div>
+                  </div>
+
+                  <div className="booking-detail">
+                    <span className="detail-icon">⌖</span>
+                    <div>
+                      <span>DESTINATION</span>
+                      <strong>{booking.destination}</strong>
+                    </div>
+                  </div>
+
+                  <div className="booking-detail">
+                    <span className="detail-icon">▣</span>
+                    <div>
+                      <span>PARCEL WEIGHT</span>
+                      <strong>{booking.weight}</strong>
+                    </div>
+                  </div>
+
+                  <div className="booking-detail amount-detail">
+                    <span className="detail-icon">₹</span>
+                    <div>
+                      <span>BOOKING AMOUNT</span>
+                      <strong className="booking-amount">
+                        {booking.amount}
+                      </strong>
+                    </div>
+                  </div>
+
+                </div>
+
+                {/* CARD FOOTER */}
+                <div className="booking-card-footer">
+                  <span>
+                    <span className="footer-check">✓</span>
+                    Shipment recorded successfully
                   </span>
 
-                  <span className={`payment-status ${
-                    booking.payment === "Paid" ? "paid" : "unpaid"
-                  }`}>
-                    {booking.payment}
+                  <span className="booking-reference">
+                    REF: {booking.id}
                   </span>
                 </div>
-              </div>
 
-              <div className="booking-divider"></div>
-
-              <div className="booking-details">
-
-                <div className="booking-detail">
-                  <span>RECEIVER</span>
-                  <strong>{booking.receiver}</strong>
-                </div>
-
-                <div className="booking-detail">
-                  <span>DESTINATION</span>
-                  <strong>{booking.destination}</strong>
-                </div>
-
-                <div className="booking-detail">
-                  <span>WEIGHT</span>
-                  <strong>{booking.weight}</strong>
-                </div>
-
-                <div className="booking-detail">
-                  <span>BOOKING AMOUNT</span>
-                  <strong className="booking-amount">{booking.amount}</strong>
-                </div>
-
-              </div>
-
+              </article>
+            ))
+          ) : (
+            <div className="empty-bookings">
+              <div className="empty-icon">▤</div>
+              <h3>No bookings yet</h3>
+              <p>
+                Your courier booking history will appear here once
+                you book your first parcel.
+              </p>
             </div>
-          ))
-        ) : (
-          <div className="empty-bookings">
-            <div className="empty-icon">▤</div>
-            <h3>No bookings yet</h3>
-            <p>Your courier booking history will appear here.</p>
-          </div>
-        )}
+          )}
 
-      </div>
-<Footer/>
+        </div>
+
+      </section>
+
+      {/* FOOTER */}
+      <Footer />
+
     </div>
   );
 }

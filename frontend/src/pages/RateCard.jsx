@@ -91,10 +91,15 @@ function RateCard() {
       </div>
 
       <div className="air-section">
-        <h3>IMPORTANT NOTICE</h3>
+        <h3>IMPORTANT NOTE</h3>
         <p>
           PORT BLAIR / AGARTALA / IMPHAL HAS ONLY AIR SERVICE and 
           applicable rates will be under AIR rate given in the rate card.
+
+        </p>
+        <p>
+          Fuel Charge : 20% <br />
+          GST : 18% 
         </p>
       </div>
 

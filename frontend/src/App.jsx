@@ -3,6 +3,9 @@ import './index.css';
 import CustomerDashboard from './pages/CustomerDashboard';
 import BookParcel from './pages/BookParcel';
 import TrackParcel from './pages/TrackParcel';
+import MyBooking from "./pages/MyBooking";
+import RateCard from "./pages/RateCard";
+import Profile from "./pages/Profile";
 
 function App() {
  /* const [page, setPage] = useState('login');
@@ -268,7 +271,7 @@ function App() {
       </div>
     </div>
   );*/
-   return <TrackParcel />;
+   return <Profile />;
 }
 
 export default App;

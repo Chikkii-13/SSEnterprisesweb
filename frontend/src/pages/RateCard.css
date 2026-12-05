@@ -1,0 +1,188 @@
+
+.rate-page {
+  min-height: 100vh;
+  padding: 35px;
+  background: #F7F0E7;
+  color: #29170F;
+  font-family: Arial, sans-serif;
+}
+
+.rate-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+}
+
+.rate-header h1 {
+  font-size: 30px;
+  margin-bottom: 8px;
+  color: #29170F;
+}
+
+.rate-header p {
+  color: #806B5B;
+  font-size: 14px;
+}
+
+.rate-icon {
+  width: 55px;
+  height: 55px;
+  background: #29170F;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  font-size: 27px;
+  font-weight: bold;
+}
+
+.rate-info {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-bottom: 35px;
+}
+
+.rate-info-card {
+  background: #FFFCF8;
+  padding: 25px;
+  border: 1px solid #E9DCCB;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px rgba(41, 23, 15, 0.05);
+}
+
+.rate-info-card h3 {
+  color: #806B5B;
+  font-size: 14px;
+  margin-bottom: 15px;
+}
+
+.rate-info-card h2 {
+  font-size: 30px;
+  color: #593824;
+  margin-bottom: 8px;
+}
+
+.rate-info-card p {
+  color: #A47A52;
+  font-size: 13px;
+}
+
+.rate-table-section {
+  background: #FFFCF8;
+  padding: 25px;
+  border-radius: 12px;
+  border: 1px solid #E9DCCB;
+  margin-bottom: 25px;
+}
+
+.rate-table-section h2 {
+  font-size: 21px;
+  margin-bottom: 7px;
+}
+
+.rate-subtitle {
+  color: #806B5B;
+  font-size: 13px;
+  margin-bottom: 22px;
+}
+
+.rate-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.rate-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 450px;
+}
+
+.rate-table th {
+  background: #29170F;
+  color: white;
+  padding: 16px;
+  text-align: left;
+  font-size: 13px;
+}
+
+.rate-table td {
+  padding: 16px;
+  border-bottom: 1px solid #E9DCCB;
+  font-size: 14px;
+  color: #402419;
+}
+
+.rate-table tr:hover td {
+  background: #F7F0E7;
+}
+
+.rate-price {
+  font-weight: bold;
+  color: #593824 !important;
+}
+
+.rate-notes {
+  background: #FFFCF8;
+  border: 1px solid #E9DCCB;
+  border-radius: 12px;
+  padding: 25px;
+  margin-bottom: 25px;
+}
+
+.rate-notes h2 {
+  font-size: 20px;
+  margin-bottom: 15px;
+}
+
+.rate-notes ul {
+  padding-left: 20px;
+}
+
+.rate-notes li {
+  color: #806B5B;
+  font-size: 14px;
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+
+.rate-footer {
+  background: #29170F;
+  color: white;
+  border-radius: 12px;
+  padding: 25px;
+  text-align: center;
+}
+
+.rate-footer h3 {
+  margin-bottom: 10px;
+  font-size: 19px;
+}
+
+.rate-footer p {
+  color: #E9DCCB;
+  font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .rate-page {
+    padding: 20px;
+  }
+
+  .rate-info {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .rate-header h1 {
+    font-size: 24px;
+  }
+
+  .rate-icon {
+    width: 45px;
+    height: 45px;
+  }
+}

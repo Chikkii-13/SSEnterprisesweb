@@ -1,9 +1,9 @@
+
 import { useState } from "react";
 import "./TrackParcel.css";
 
 function TrackParcel() {
   const [trackingNumber, setTrackingNumber] = useState("");
-  const [trackingType, setTrackingType] = useState("AWB");
   const [trackingData, setTrackingData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -12,7 +12,7 @@ function TrackParcel() {
     e.preventDefault();
 
     if (!trackingNumber.trim()) {
-      setError("Please enter your tracking number.");
+      setError("Please enter your AWB number.");
       return;
     }
 
@@ -30,7 +30,7 @@ function TrackParcel() {
           },
           body: JSON.stringify({
             trackingNumber: trackingNumber.trim(),
-            trackingType,
+            trackingType: "AWB",
           }),
         }
       );
@@ -51,25 +51,13 @@ function TrackParcel() {
     }
   };
 
-  const formatDate = (date) => {
-    if (!date) return "Not available";
-
-    const parsedDate = new Date(date);
-
-    if (isNaN(parsedDate.getTime())) return date;
-
-    return parsedDate.toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
-  };
-
   return (
     <div className="track-page">
+
       <header className="track-header">
         <div className="track-brand">
           <div className="track-logo">SS</div>
+
           <div>
             <h2>SS ENTERPRISES</h2>
             <span>COURIER & LOGISTICS</span>
@@ -82,6 +70,7 @@ function TrackParcel() {
       </header>
 
       <section className="track-hero">
+
         <span className="track-small-title">
           SS ENTERPRISES COURIER SERVICES
         </span>
@@ -94,31 +83,34 @@ function TrackParcel() {
         </p>
 
         <form onSubmit={handleTrack} className="track-form">
+
           <div className="track-options">
             <label>
               <input
                 type="radio"
-                value="AWB"
-                checked={trackingType === "AWB"}
-                onChange={(e) => setTrackingType(e.target.value)}
+                checked
+                readOnly
+                name="trackingType"
               />
-              AWB Number
+              AWB / Tracking Number
             </label>
-
           </div>
 
           <div className="track-input-row">
             <input
               type="text"
-              placeholder={`Enter your ${trackingType} number`}
+              placeholder="Enter your AWB number"
               value={trackingNumber}
-              onChange={(e) => setTrackingNumber(e.target.value)}
+              onChange={(e) =>
+                setTrackingNumber(e.target.value)
+              }
             />
 
             <button type="submit" disabled={loading}>
               {loading ? "Tracking..." : "TRACK PARCEL"}
             </button>
           </div>
+
         </form>
 
         {error && (
@@ -126,10 +118,12 @@ function TrackParcel() {
             {error}
           </div>
         )}
+
       </section>
 
       {trackingData && (
         <section className="tracking-result">
+
           <div className="result-heading">
             <div>
               <span>SHIPMENT DETAILS</span>
@@ -142,47 +136,125 @@ function TrackParcel() {
           </div>
 
           <div className="result-number">
-            <span>TRACKING NUMBER</span>
-            <h2>{trackingData.trackingNumber}</h2>
-            <p>Courier: {trackingData.carrier || "Trackon"}</p>
+
+            <span>CONSIGNMENT NO.</span>
+
+            <h2>
+              {trackingData.trackingNumber || trackingNumber}
+            </h2>
+
+            <p className="reference-number">
+              Ref: {trackingData.referenceNumber || "Not available"}
+            </p>
+
+            <div className="result-divider"></div>
+
+            <p>
+              Courier: {trackingData.carrier || "Trackon"}
+            </p>
+
+            <div className="shipment-info">
+
+              <div>
+                <span>Current Location</span>
+                <strong>
+                  {trackingData.currentLocation || "Not available"}
+                </strong>
+              </div>
+
+              <div>
+                <span>Booking Date</span>
+                <strong>
+                  {trackingData.bookingDate || "Not available"}
+                </strong>
+              </div>
+
+              <div>
+                <span>Expected Delivery</span>
+                <strong>
+                  {trackingData.expectedDelivery || "Not available"}
+                </strong>
+              </div>
+
+            </div>
+
           </div>
 
-         
           <div className="tracking-history">
+
             <h2>Shipment Tracking History</h2>
             <p>Latest available shipment updates</p>
 
             {trackingData.events &&
             trackingData.events.length > 0 ? (
+
               <div className="tracking-timeline">
+
                 {trackingData.events.map((event, index) => (
+
                   <div className="timeline-item" key={index}>
+
                     <div className="timeline-dot"></div>
 
                     <div className="timeline-content">
-                      <h3>{event.status || "Shipment Update"}</h3>
+
+                      <h3>
+                        {event.status || "Shipment Update"}
+                      </h3>
+
+                      <p>
+                        {event.location || "Location not available"}
+                      </p>
 
                       <span>
                         {event.date || ""}
                         {event.time ? ` • ${event.time}` : ""}
                       </span>
+
                     </div>
+
                   </div>
+
                 ))}
+
               </div>
+
             ) : (
+
               <div className="no-history">
                 No tracking updates are available yet.
               </div>
+
             )}
+
           </div>
+
+          {trackingData.proofOfDelivery?.length > 0 && (
+            <div className="pod-section">
+              <h2>Proof of Delivery</h2>
+
+              {trackingData.proofOfDelivery.map((pod, index) => (
+                <a
+                  key={index}
+                  href={pod.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  View POD {index + 1}
+                </a>
+              ))}
+            </div>
+          )}
+
         </section>
       )}
 
       <footer className="track-footer">
-        <p>© SS Enterprises | Courier & Logistics Services</p>
+        <p>
+          © SS Enterprises | Courier & Logistics Services
+        </p>
       </footer>
-      
+
     </div>
   );
 }

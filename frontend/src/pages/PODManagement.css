@@ -1,0 +1,518 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap');
+
+.pod-management {
+  width: 100%;
+  padding: 10px 0 35px;
+  color: #35251b;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.pod-management * {
+  box-sizing: border-box;
+}
+
+/* Header */
+
+.pod-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 30px;
+  margin-bottom: 25px;
+  border-radius: 18px;
+  color: white;
+  background: linear-gradient(120deg, #24150e, #503321);
+}
+
+.pod-eyebrow {
+  color: #e1bd91;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.pod-page-header h1 {
+  font: 600 34px 'Playfair Display', serif;
+  color: white;
+  margin: 10px 0;
+}
+
+.pod-page-header p {
+  color: #ddcbbc;
+  font-size: 13px;
+}
+
+.pod-total-chip {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 20px;
+  background: rgba(255,255,255,.09);
+  border: 1px solid rgba(232,198,157,.3);
+  border-radius: 12px;
+}
+
+.pod-total-chip strong {
+  display: block;
+  font-size: 25px;
+  color: white;
+}
+
+.pod-total-chip small {
+  color: #dfc8b4;
+  font-size: 11px;
+}
+
+/* Summary */
+
+.pod-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.pod-summary-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 21px;
+  background: #fffefa;
+  border: 1px solid #eae0d4;
+  border-radius: 14px;
+  box-shadow: 0 5px 20px rgba(53,32,19,.04);
+}
+
+.pod-summary-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  color: #704a2e;
+  background: #f1e5d7;
+  font-size: 22px;
+}
+
+.pod-summary-card small {
+  color: #978576;
+  font-size: 12px;
+}
+
+.pod-summary-card h2 {
+  margin: 5px 0 0;
+  color: #35251b;
+  font-size: 25px;
+}
+
+/* Panels */
+
+.pod-panel {
+  padding: 27px;
+  margin-bottom: 24px;
+  background: #fffefa;
+  border: 1px solid #eae1d6;
+  border-radius: 16px;
+  box-shadow: 0 7px 25px rgba(53,32,19,.04);
+}
+
+.pod-panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 23px;
+}
+
+.pod-section-label {
+  color: #aa8054;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.7px;
+}
+
+.pod-panel-heading h2 {
+  margin: 7px 0;
+  color: #35251b;
+  font: 600 24px 'Playfair Display', serif;
+}
+
+.pod-panel-heading p {
+  color: #998a7c;
+  font-size: 12px;
+}
+
+/* Form */
+
+.pod-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 19px;
+}
+
+.pod-form-grid label,
+.excel-export-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  color: #55402f;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pod-form-grid input,
+.pod-form-grid select,
+.pod-form-grid textarea,
+.excel-export-card input {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid #e6dbce;
+  border-radius: 8px;
+  outline: none;
+  background: #fcfaf6;
+  color: #38281e;
+  font: 13px 'DM Sans', sans-serif;
+}
+
+.pod-form-grid input:focus,
+.pod-form-grid select:focus,
+.pod-form-grid textarea:focus,
+.excel-export-card input:focus {
+  border-color: #ae8255;
+  box-shadow: 0 0 0 3px rgba(184,135,85,.12);
+  background: white;
+}
+
+.pod-full-field {
+  grid-column: 1 / -1;
+}
+
+.pod-form-grid textarea {
+  resize: vertical;
+}
+
+.pod-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 23px;
+  padding-top: 20px;
+  border-top: 1px solid #eee5dc;
+}
+
+.pod-save-btn,
+.pod-reset-btn,
+.pod-cancel-btn {
+  padding: 12px 21px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pod-save-btn {
+  color: white;
+  background: linear-gradient(135deg, #503321, #29180f);
+  border: none;
+}
+
+.pod-reset-btn,
+.pod-cancel-btn {
+  color: #71533a;
+  background: #f4eee6;
+  border: 1px solid #e6d7c5;
+}
+
+.pod-message {
+  margin-top: 15px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f7eee1;
+  color: #6b492b;
+  font-size: 12px;
+}
+
+/* Excel */
+
+.excel-panel {
+  background: #fffefa;
+}
+
+.excel-symbol {
+  display: grid;
+  place-items: center;
+  width: 55px;
+  height: 55px;
+  border-radius: 12px;
+  background: #245337;
+  color: white;
+  font-weight: 800;
+}
+
+.excel-export-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.excel-export-card {
+  padding: 22px;
+  border: 1px solid #e8ded2;
+  border-radius: 12px;
+  background: #fcfaf6;
+}
+
+.excel-card-label {
+  color: #a77b4d;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.excel-export-card h3 {
+  color: #38271c;
+  font: 600 21px 'Playfair Display', serif;
+  margin: 10px 0;
+}
+
+.excel-export-card p {
+  color: #948477;
+  font-size: 12px;
+  margin-bottom: 18px;
+}
+
+.excel-export-card label {
+  margin-bottom: 18px;
+}
+
+.excel-card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 15px;
+  border-top: 1px solid #e9dfd4;
+}
+
+.excel-card-bottom span {
+  color: #72583f;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.excel-card-bottom button {
+  padding: 11px 15px;
+  color: white;
+  background: #245337;
+  border: none;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.excel-note {
+  margin-top: 18px;
+  padding: 13px;
+  color: #58704d;
+  background: #f0f3e9;
+  border-radius: 8px;
+  font-size: 11px;
+}
+
+/* Search */
+
+.pod-record-count {
+  padding: 8px 12px;
+  color: #765333;
+  background: #f3eade;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.pod-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  padding: 0 13px;
+  margin-bottom: 20px;
+  border: 1px solid #e6dbce;
+  border-radius: 8px;
+  background: #fcfaf6;
+}
+
+.pod-search span {
+  color: #a17c54;
+  font-size: 21px;
+}
+
+.pod-search input {
+  width: 100%;
+  padding: 12px 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 12px;
+}
+
+/* Register Table */
+
+.pod-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e9dfd4;
+  border-radius: 10px;
+}
+
+.pod-table {
+  width: 100%;
+  min-width: 700px;
+  border-collapse: collapse;
+  background: #fffefa;
+  font-size: 12px;
+}
+
+.pod-table thead {
+  background: #352319;
+}
+
+.pod-table th {
+  padding: 15px;
+  color: #f8e9d5;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .7px;
+  border-bottom: 2px solid #b58a5c;
+  white-space: nowrap;
+}
+
+.pod-table td {
+  padding: 14px 15px;
+  color: #5c4a3b;
+  border-bottom: 1px solid #eee5db;
+}
+
+.pod-table tbody tr:nth-child(even) {
+  background: #faf6f0;
+}
+
+.pod-table tbody tr:hover {
+  background: #f2e8db;
+}
+
+.pod-awb {
+  color: #8a6037 !important;
+  font-weight: 800;
+}
+
+.pod-status {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 20px;
+  color: #476344;
+  background: #eaf0e5;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.pod-row-actions {
+  display: flex;
+  gap: 7px;
+}
+
+.pod-edit-btn,
+.pod-delete-btn {
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pod-edit-btn {
+  color: #74502d;
+  background: #f4e9d9;
+  border: 1px solid #e6d4bd;
+}
+
+.pod-delete-btn {
+  color: #a4483e;
+  background: #f9eae7;
+  border: 1px solid #efd2cd;
+}
+
+.pod-empty {
+  padding: 35px !important;
+  text-align: center;
+  color: #a09284 !important;
+}
+
+.pod-register-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 16px;
+  margin-top: 15px;
+  border-top: 1px solid #eee5dc;
+  color: #9b8978;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+  .pod-page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pod-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pod-form-grid,
+  .excel-export-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pod-full-field {
+    grid-column: auto;
+  }
+
+  .pod-panel {
+    padding: 18px;
+  }
+
+  .pod-panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pod-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .pod-form-actions button {
+    width: 100%;
+  }
+
+  .excel-card-bottom {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .excel-card-bottom button {
+    width: 100%;
+  }
+
+  .pod-register-footer {
+    flex-direction: column;
+  }
+}

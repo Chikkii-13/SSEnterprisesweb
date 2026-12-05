@@ -1,257 +1,305 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import "./AdminDashboard.css";
+import PODManagement from "./PODManagement";
 import Footer from "../components/Footer";
 
+function readStorage(key) {
+  try {
+    const data = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
 function AdminDashboard() {
-  const [bookings, setBookings] = useState([]);
-  const [pods, setPods] = useState([]);
-  const [search, setSearch] = useState("");
-  const [selectedMonth, setSelectedMonth] = useState(
-    new Date().toISOString().slice(0, 7)
-  );
+  const [bookings, setBookings] = useState(() => readStorage("ssBookings"));
+  const [pods, setPods] = useState(() => readStorage("ssPODs"));
 
   useEffect(() => {
-    const savedBookings = JSON.parse(localStorage.getItem("ssBookings") || "[]");
-    const savedPods = JSON.parse(localStorage.getItem("ssPODs") || "[]");
+    const refreshData = () => {
+      setBookings(readStorage("ssBookings"));
+      setPods(readStorage("ssPODs"));
+    };
 
-    setBookings(savedBookings);
-    setPods(savedPods);
+    window.addEventListener("storage", refreshData);
+    window.addEventListener("ssDataUpdated", refreshData);
+
+    return () => {
+      window.removeEventListener("storage", refreshData);
+      window.removeEventListener("ssDataUpdated", refreshData);
+    };
   }, []);
 
-  const totalBookings = bookings.length;
+  const stats = useMemo(() => {
+    const delivered = bookings.filter(
+      (booking) =>
+        String(booking.status || "").toLowerCase() === "delivered"
+    ).length;
 
-  const delivered = bookings.filter(
-    (booking) => booking.status?.toLowerCase() === "delivered"
-  ).length;
+    const inTransit = bookings.filter((booking) =>
+      String(booking.status || "").toLowerCase().includes("transit")
+    ).length;
 
-  const inTransit = bookings.filter(
-    (booking) => booking.status?.toLowerCase().includes("transit")
-  ).length;
+    const pending = bookings.filter((booking) => {
+      const status = String(booking.status || "").toLowerCase();
+      return (
+        status.includes("pending") ||
+        status.includes("requested") ||
+        status.includes("booked")
+      );
+    }).length;
 
-  const totalPODs = pods.length;
+    const revenue = bookings.reduce(
+      (total, booking) =>
+        total + Number(booking.amount || booking.price || 0),
+      0
+    );
 
-  const filteredPods = useMemo(() => {
-    return pods.filter((pod) => {
-      const searchText = search.toLowerCase();
+    return {
+      total: bookings.length,
+      delivered,
+      inTransit,
+      pending,
+      revenue
+    };
+  }, [bookings]);
 
-      const matchesSearch =
-        (pod.awb || "").toLowerCase().includes(searchText) ||
-        (pod.receiverName || pod.receiver || "").toLowerCase().includes(searchText) ||
-        (pod.company || "").toLowerCase().includes(searchText);
+  const recentBookings = useMemo(() => {
+    return [...bookings]
+      .sort((a, b) => {
+        const dateA = new Date(a.bookingDate || a.date || 0).getTime();
+        const dateB = new Date(b.bookingDate || b.date || 0).getTime();
+        return dateB - dateA;
+      })
+      .slice(0, 6);
+  }, [bookings]);
 
-      const podDate = pod.date || pod.bookingDate || "";
-      const matchesMonth = podDate.slice(0, 7) === selectedMonth;
+  const formatDate = (value) => {
+    if (!value) return "—";
 
-      return matchesSearch && matchesMonth;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+
+    return date.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
     });
-  }, [pods, search, selectedMonth]);
+  };
 
-  const exportPODs = () => {
-    const headings = [
-      "AWB Number",
-      "Sender",
-      "Receiver",
-      "Company",
-      "Date",
-      "Weight",
-      "Amount",
-      "Status"
-    ];
+  const getStatusClass = (status) => {
+    const value = String(status || "").toLowerCase();
 
-    const rows = filteredPods.map((pod) => [
-      pod.awb || "",
-      pod.senderName || "",
-      pod.receiverName || pod.receiver || "",
-      pod.company || "",
-      pod.date || pod.bookingDate || "",
-      pod.weight || "",
-      pod.amount || pod.price || "",
-      pod.status || ""
-    ]);
+    if (value.includes("deliver")) return "status-delivered";
+    if (value.includes("transit")) return "status-transit";
+    if (value.includes("cancel") || value.includes("return")) {
+      return "status-cancelled";
+    }
 
-    const csvContent = [headings, ...rows]
-      .map((row) =>
-        row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(",")
-      )
-      .join("\n");
-
-    const blob = new Blob(["\uFEFF" + csvContent], {
-      type: "text/csv;charset=utf-8;"
-    });
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = `SS_Enterprises_POD_${selectedMonth}.csv`;
-    link.click();
-
-    URL.revokeObjectURL(url);
+    return "status-pending";
   };
 
   return (
-    <div className="admin-page">
+    <div className="admin-dashboard-page">
 
       {/* HEADER */}
-      <div className="admin-header">
+      <header className="admin-welcome-header">
         <div>
-          <span className="admin-eyebrow">OWNER CONTROL PANEL</span>
+          <span className="admin-eyebrow">
+            SS ENTERPRISES / OWNER PANEL
+          </span>
+
           <h1>Admin Dashboard</h1>
-          <p>Manage your courier operations from one place.</p>
+
+          <p>
+            Manage your courier bookings, business activity and POD records
+            from one place.
+          </p>
         </div>
 
-        <div className="admin-date">
-          <span>BUSINESS OVERVIEW</span>
-          <strong>{new Date().toLocaleDateString("en-IN", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric"
-          })}</strong>
+        <div className="admin-date-card">
+          <span className="admin-date-icon">◷</span>
+          <div>
+            <small>Today</small>
+            <strong>
+              {new Date().toLocaleDateString("en-IN", {
+                day: "2-digit",
+                month: "long",
+                year: "numeric"
+              })}
+            </strong>
+          </div>
         </div>
-      </div>
+      </header>
 
-      {/* WELCOME BANNER */}
-      <section className="admin-welcome">
-        <div>
-          <span>SS ENTERPRISES • SHRAVAANI EXPRESS SERVICES</span>
-          <h2>Welcome Back, Admin.</h2>
-          <p>Your business at a glance. Keep every shipment moving.</p>
+      {/* BRAND BANNER */}
+      <section className="admin-hero-banner">
+        <div className="admin-hero-content">
+          <span className="admin-hero-tag">WELCOME TO YOUR BUSINESS PANEL</span>
+
+          <h2>
+            SS ENTERPRISES
+            <span>SHRAVAANI EXPRESS SERVICES</span>
+          </h2>
+
+          <p>
+            Every shipment matters. Keep your bookings organised and your
+            business records up to date.
+          </p>
         </div>
 
-        <div className="admin-welcome-mark">SS</div>
+        <div className="admin-hero-monogram">SS</div>
+
+        <div className="admin-hero-decoration decoration-one" />
+        <div className="admin-hero-decoration decoration-two" />
       </section>
 
       {/* STATISTICS */}
-      <section className="admin-stats">
+      <section className="admin-stats-grid">
 
         <div className="admin-stat-card">
-          <div className="admin-stat-icon">▤</div>
-          <span>Total Bookings</span>
-          <h2>{totalBookings}</h2>
-          <small>All customer shipments</small>
+          <div className="admin-stat-top">
+            <span className="admin-stat-icon">▤</span>
+            <span className="admin-stat-caption">ALL TIME</span>
+          </div>
+          <p>Total Bookings</p>
+          <h2>{stats.total}</h2>
+          <small>Customer parcel bookings</small>
         </div>
 
         <div className="admin-stat-card">
-          <div className="admin-stat-icon transit">↗</div>
-          <span>In Transit</span>
-          <h2>{inTransit}</h2>
-          <small>Shipments on the way</small>
+          <div className="admin-stat-top">
+            <span className="admin-stat-icon green">✓</span>
+            <span className="admin-stat-caption">COMPLETED</span>
+          </div>
+          <p>Delivered</p>
+          <h2>{stats.delivered}</h2>
+          <small>Successfully delivered bookings</small>
         </div>
 
         <div className="admin-stat-card">
-          <div className="admin-stat-icon delivered">✓</div>
-          <span>Delivered</span>
-          <h2>{delivered}</h2>
-          <small>Successfully delivered</small>
+          <div className="admin-stat-top">
+            <span className="admin-stat-icon blue">➜</span>
+            <span className="admin-stat-caption">ON THE WAY</span>
+          </div>
+          <p>In Transit</p>
+          <h2>{stats.inTransit}</h2>
+          <small>Shipments currently in transit</small>
         </div>
 
         <div className="admin-stat-card">
-          <div className="admin-stat-icon pod">▣</div>
-          <span>Total POD Records</span>
-          <h2>{totalPODs}</h2>
-          <small>Proof of delivery entries</small>
+          <div className="admin-stat-top">
+            <span className="admin-stat-icon orange">◷</span>
+            <span className="admin-stat-caption">ACTION NEEDED</span>
+          </div>
+          <p>Pending</p>
+          <h2>{stats.pending}</h2>
+          <small>Bookings awaiting completion</small>
         </div>
 
       </section>
 
-      {/* BOOKINGS TABLE */}
-      <section className="admin-panel">
-        <div className="admin-panel-heading">
+      {/* BUSINESS OVERVIEW */}
+      <section className="admin-overview-grid">
+
+        <div className="admin-overview-card">
+          <div className="admin-section-heading">
+            <div>
+              <span className="admin-section-eyebrow">BUSINESS ACTIVITY</span>
+              <h2>Shipment Overview</h2>
+            </div>
+            <span className="admin-overview-symbol">▥</span>
+          </div>
+
+          <div className="admin-progress-item">
+            <div>
+              <span>Delivered</span>
+              <strong>{stats.delivered}</strong>
+            </div>
+            <div className="admin-progress-track">
+              <div
+                className="admin-progress-fill delivered-fill"
+                style={{
+                  width: `${stats.total ? (stats.delivered / stats.total) * 100 : 0}%`
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="admin-progress-item">
+            <div>
+              <span>In Transit</span>
+              <strong>{stats.inTransit}</strong>
+            </div>
+            <div className="admin-progress-track">
+              <div
+                className="admin-progress-fill transit-fill"
+                style={{
+                  width: `${stats.total ? (stats.inTransit / stats.total) * 100 : 0}%`
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="admin-progress-item">
+            <div>
+              <span>Pending</span>
+              <strong>{stats.pending}</strong>
+            </div>
+            <div className="admin-progress-track">
+              <div
+                className="admin-progress-fill pending-fill"
+                style={{
+                  width: `${stats.total ? (stats.pending / stats.total) * 100 : 0}%`
+                }}
+              />
+            </div>
+          </div>
+
+          <p className="admin-overview-note">
+            Overview is calculated from the bookings currently saved in your
+            system.
+          </p>
+        </div>
+
+        <div className="admin-revenue-card">
+          <span className="admin-section-eyebrow">BOOKING VALUE</span>
+          <div className="admin-revenue-icon">₹</div>
+          <h2>₹{stats.revenue.toLocaleString("en-IN")}</h2>
+          <p>Total value recorded across customer bookings</p>
+
+          <div className="admin-revenue-bottom">
+            <span>MANAGED BY</span>
+            <strong>SS ENTERPRISES</strong>
+          </div>
+        </div>
+
+      </section>
+
+      {/* RECENT BOOKINGS */}
+      <section className="admin-recent-panel">
+        <div className="admin-section-heading">
           <div>
-            <span className="admin-section-label">CUSTOMER ACTIVITY</span>
+            <span className="admin-section-eyebrow">CUSTOMER ACTIVITY</span>
             <h2>Recent Bookings</h2>
             <p>Latest parcel bookings received from customers.</p>
           </div>
 
-          <span className="admin-count">{totalBookings} BOOKINGS</span>
+          <span className="admin-count-label">
+            {bookings.length} TOTAL
+          </span>
         </div>
 
-        {bookings.length > 0 ? (
-          <div className="admin-table-wrap">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>REFERENCE</th>
-                  <th>RECEIVER</th>
-                  <th>DESTINATION</th>
-                  <th>DATE</th>
-                  <th>WEIGHT</th>
-                  <th>STATUS</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {bookings.slice(0, 8).map((booking, index) => (
-                  <tr key={booking.id || index}>
-                    <td className="admin-awb">
-                      {booking.awb || booking.id}
-                    </td>
-                    <td>{booking.receiverName || "—"}</td>
-                    <td>{booking.destinationCity || booking.destination || "—"}</td>
-                    <td>
-                      {booking.bookingDate
-                        ? new Date(booking.bookingDate).toLocaleDateString("en-IN")
-                        : "—"}
-                    </td>
-                    <td>{booking.weight || "—"}</td>
-                    <td>
-                      <span className="admin-status">
-                        {booking.status || "Pending"}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="admin-empty">
-            <span>▤</span>
-            <h3>No bookings available</h3>
-            <p>Customer bookings will appear here when they are submitted.</p>
-          </div>
-        )}
-      </section>
-
-      {/* POD MANAGEMENT */}
-      <section className="admin-panel pod-panel">
-
-        <div className="admin-panel-heading pod-heading">
-          <div>
-            <span className="admin-section-label">DELIVERY MANAGEMENT</span>
-            <h2>Proof of Delivery Records</h2>
-            <p>Search, review and export your monthly POD records.</p>
-          </div>
-
-          <button className="admin-export-btn" onClick={exportPODs}>
-            ↓ Export Monthly CSV
-          </button>
-        </div>
-
-        <div className="pod-toolbar">
-          <input
-            type="text"
-            placeholder="Search AWB, receiver or company..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-
-          <input
-            type="month"
-            value={selectedMonth}
-            onChange={(e) => setSelectedMonth(e.target.value)}
-          />
-        </div>
-
-        <div className="admin-table-wrap">
-          <table className="admin-table">
+        <div className="admin-table-container">
+          <table className="admin-booking-table">
             <thead>
               <tr>
-                <th>AWB NUMBER</th>
+                <th>BOOKING ID</th>
                 <th>RECEIVER</th>
-                <th>COMPANY</th>
-                <th>DATE</th>
+                <th>DESTINATION</th>
+                <th>BOOKING DATE</th>
                 <th>WEIGHT</th>
                 <th>AMOUNT</th>
                 <th>STATUS</th>
@@ -259,37 +307,58 @@ function AdminDashboard() {
             </thead>
 
             <tbody>
-              {filteredPods.length > 0 ? (
-                filteredPods.map((pod, index) => (
-                  <tr key={pod.id || index}>
-                    <td className="admin-awb">{pod.awb || "—"}</td>
-                    <td>{pod.receiverName || pod.receiver || "—"}</td>
-                    <td>{pod.company || "—"}</td>
-                    <td>{pod.date || pod.bookingDate || "—"}</td>
-                    <td>{pod.weight || "—"}</td>
-                    <td>{pod.amount || pod.price || "—"}</td>
+              {recentBookings.length > 0 ? (
+                recentBookings.map((booking, index) => (
+                  <tr key={booking.id || booking.awb || index}>
+                    <td className="admin-booking-id">
+                      {booking.awb || booking.id || "—"}
+                    </td>
+                    <td>{booking.receiverName || booking.receiver || "—"}</td>
                     <td>
-                      <span className="admin-status">
-                        {pod.status || "Recorded"}
+                      {booking.destinationCity || booking.destination || "—"}
+                    </td>
+                    <td>
+                      {formatDate(booking.bookingDate || booking.date)}
+                    </td>
+                    <td>{booking.weight || "—"}</td>
+                    <td>
+                      ₹{Number(
+                        booking.amount || booking.price || 0
+                      ).toLocaleString("en-IN")}
+                    </td>
+                    <td>
+                      <span
+                        className={`admin-status ${getStatusClass(booking.status)}`}
+                      >
+                        {booking.status || "Pending"}
                       </span>
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan="7" className="pod-no-records">
-                    No POD records found for this month.
+                  <td colSpan="7" className="admin-empty-row">
+                    No customer bookings available yet.
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
+      </section>
 
-        <div className="pod-footer-note">
-          Showing {filteredPods.length} POD records for {selectedMonth}.
+      {/* POD REGISTER AND EXCEL GENERATOR */}
+      <section className="admin-pod-section">
+        <div className="admin-pod-intro">
+          <span className="admin-section-eyebrow">RECORD MANAGEMENT</span>
+          <h2>Manual POD Register</h2>
+          <p>
+            Enter your POD details manually, maintain your records and generate
+            daily or monthly Excel reports.
+          </p>
         </div>
 
+        <PODManagement />
       </section>
 
       {/* FOOTER */}

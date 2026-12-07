@@ -3,241 +3,185 @@ const express = require("express");
 const cors = require("cors");
 const axios = require("axios");
 const path = require("path");
+const mongoose = require("mongoose");
 
 require("dotenv").config({
   path: path.join(__dirname, ".env")
 });
 
+const connectDB = require("./config/db");
+const authRoutes = require("./routes/authRoutes");
+
 const app = express();
 
+// Middleware
 app.use(cors({
   origin: [
     "http://localhost:5173",
     "http://127.0.0.1:5173"
-  ]
+  ],
+  credentials: true
 }));
 
 app.use(express.json());
 
-const PORT = 5000;
+// Authentication routes
+app.use("/api/auth", authRoutes);
 
-const AFTERSHIP_URL =
-  "https://api.aftership.com/tracking/2026-07";
-
-const API_KEY = process.env.AFTERSHIP_API_KEY;
-
-const aftership = axios.create({
-  baseURL: AFTERSHIP_URL,
-  headers: {
-    "Content-Type": "application/json",
-    "as-api-key": API_KEY
-  }
+// Home route
+app.get("/", (req, res) => {
+  res.send("SS Enterprises Backend is Running!");
 });
 
-function formatDate(value) {
-  if (!value) return "";
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-
-  return date.toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric"
+// Health check
+app.get("/api/health", (req, res) => {
+  res.json({
+    server: "Running",
+    database:
+      mongoose.connection.readyState === 1
+        ? "Connected"
+        : "Disconnected"
   });
-}
+});
 
-function formatTime(value) {
-  if (!value) return "";
+// AfterShip configuration
+const AFTERSHIP_API_KEY = process.env.AFTERSHIP_API_KEY;
 
-  const date = new Date(value);
+const AFTERSHIP_BASE_URL =
+  "https://api.aftership.com/tracking/2026-07";
 
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
+const aftershipHeaders = {
+  "as-api-key": AFTERSHIP_API_KEY,
+  "Content-Type": "application/json"
+};
 
-  return date.toLocaleTimeString("en-IN", {
-    hour: "2-digit",
-    minute: "2-digit"
-  });
-}
-
-async function findTracking(number) {
-  const response = await aftership.get("/trackings", {
-    params: {
-      tracking_numbers: number,
-      slug: "trackon"
-    }
-  });
-
-  return response.data?.data?.trackings?.[0] || null;
-}
-
-async function createTracking(number) {
-  const response = await aftership.post("/trackings", {
-    tracking_number: number,
-    slug: "trackon"
-  });
-
-  return response.data?.data?.tracking || null;
-}
-
-async function getTrackingDetails(id) {
-  const response = await aftership.get(
-    `/trackings/${id}`
-  );
-
-  return response.data?.data?.tracking || null;
-}
-
-async function trackAWB(number) {
-  let tracking = await findTracking(number);
-
-  if (!tracking) {
-    console.log("New tracking. Creating record...");
-
-    tracking = await createTracking(number);
-  } else {
-    console.log("Existing tracking found.");
-  }
-
-  if (!tracking?.id) {
-    throw new Error("Tracking record not found.");
-  }
-
-  const result = await getTrackingDetails(tracking.id);
-
-  if (!result) {
-    throw new Error("Tracking details not available.");
-  }
-
-  const checkpoints = result.checkpoints || [];
-
-  const events = checkpoints
-    .map((checkpoint) => ({
-      status:
-        checkpoint.message ||
-        checkpoint.tag ||
-        "Shipment Update",
-
-      location: [
-        checkpoint.city,
-        checkpoint.state,
-        checkpoint.country_name
-      ]
-        .filter(Boolean)
-        .join(", ") || "Location not available",
-
-      date: formatDate(checkpoint.checkpoint_time),
-      time: formatTime(checkpoint.checkpoint_time)
-    }))
-    .reverse();
-
-  const proofOfDelivery = (
-    result.proof_of_delivery || []
-  )
-    .map((pod) => ({
-      type: pod.type,
-      url: pod.url
-    }))
-    .filter((pod) => pod.url);
-
-  return {
-    success: true,
-
-    trackingNumber:
-      result.tracking_number || number,
-
-    // This is populated only if the API actually returns it.
-    referenceNumber:
-      result.reference_number || "",
-
-    carrier: "Trackon",
-
-    status:
-      result.tag || "Status unavailable",
-
-    currentLocation:
-      result.last_checkpoint?.location || "",
-
-    bookingDate:
-      formatDate(result.ship_date),
-
-    expectedDelivery:
-      formatDate(result.expected_delivery),
-
-    events,
-
-    proofOfDelivery
-  };
-}
-
+// Track parcel
 app.post("/api/tracking/track", async (req, res) => {
   try {
-    const {
-      trackingNumber,
-      trackingType
-    } = req.body;
+    const { trackingNumber } = req.body;
 
-    console.log("Tracking request:", trackingNumber);
-    console.log("Tracking type:", trackingType);
-
-    if (!trackingNumber || !trackingNumber.trim()) {
+    if (!trackingNumber) {
       return res.status(400).json({
         success: false,
-        message: "Please enter your AWB number."
+        message: "Tracking number is required"
       });
     }
 
-    if (!API_KEY) {
-      return res.status(500).json({
+    let trackingResponse;
+
+    // Find existing tracking
+    try {
+      trackingResponse = await axios.get(
+        `${AFTERSHIP_BASE_URL}/trackings/trackon/${encodeURIComponent(trackingNumber)}`,
+        { headers: aftershipHeaders }
+      );
+    } catch (error) {
+      if (error.response?.status !== 404) {
+        throw error;
+      }
+    }
+
+    // Create tracking if not found
+    if (!trackingResponse) {
+      trackingResponse = await axios.post(
+        `${AFTERSHIP_BASE_URL}/trackings`,
+        {
+          tracking: {
+            slug: "trackon",
+            tracking_number: trackingNumber
+          }
+        },
+        { headers: aftershipHeaders }
+      );
+    }
+
+    const tracking =
+      trackingResponse.data?.data?.tracking;
+
+    if (!tracking) {
+      return res.status(404).json({
         success: false,
-        message: "AfterShip API key is missing in .env."
+        message: "Tracking details not found"
       });
     }
 
-    if (
-      trackingType &&
-      trackingType.toUpperCase() !== "AWB"
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid tracking type."
-      });
-    }
+    const checkpoints = tracking.checkpoints || [];
 
-    const result = await trackAWB(
-      trackingNumber.trim()
-    );
+    const events = checkpoints.map((checkpoint) => ({
+      date: checkpoint.checkpoint_time || "",
+      location: checkpoint.location || "",
+      message: checkpoint.message || "",
+      status: checkpoint.tag || ""
+    }));
 
-    console.log("Tracking details sent successfully.");
-
-    return res.json(result);
+    res.json({
+      success: true,
+      trackingNumber: tracking.tracking_number,
+      referenceNumber: tracking.order_id || "",
+      carrier: tracking.slug || "Trackon",
+      status: tracking.tag || "Pending",
+      currentLocation:
+        checkpoints.length > 0
+          ? checkpoints[checkpoints.length - 1].location
+          : "",
+      bookingDate: tracking.ship_date || "",
+      expectedDelivery: tracking.expected_delivery || "",
+      events,
+      proofOfDelivery: tracking.signed_by || ""
+    });
 
   } catch (error) {
     console.error(
-      "Tracking error:",
+      "Tracking Error:",
       error.response?.data || error.message
     );
 
-    return res.status(
-      error.response?.status || 500
-    ).json({
+    res.status(500).json({
       success: false,
-      message:
-        error.response?.data?.meta?.message ||
-        error.response?.data?.message ||
-        error.message ||
-        "Unable to fetch tracking details."
+      message: "Unable to track parcel",
+      error: error.response?.data || error.message
     });
   }
 });
 
-app.listen(PORT, () => {
-  console.log(
-    `SS Enterprises backend running on port ${PORT}`
-  );
-});
+// Start server after database connection
+const startServer = async () => {
+  try {
+    console.log(
+      "Mongo URI loaded:",
+      Boolean(process.env.MONGO_URI)
+    );
+
+    if (!process.env.MONGO_URI) {
+      throw new Error("MONGO_URI is missing from .env");
+    }
+
+    if (!process.env.JWT_SECRET) {
+      throw new Error("JWT_SECRET is missing from .env");
+    }
+
+    if (!AFTERSHIP_API_KEY) {
+      console.warn("Warning: AfterShip API key is missing");
+    }
+
+    await connectDB();
+
+    const PORT = process.env.PORT || 5000;
+
+    app.listen(PORT, () => {
+      console.log(
+        `SS Enterprises backend running on port ${PORT}`
+      );
+    });
+
+  } catch (error) {
+    console.error(
+      "Server startup failed:",
+      error.message
+    );
+
+    process.exit(1);
+  }
+};
+
+startServer();

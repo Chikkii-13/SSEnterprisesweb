@@ -1,187 +1,271 @@
 
-const express = require("express");
-const cors = require("cors");
-const axios = require("axios");
-const path = require("path");
-const mongoose = require("mongoose");
-
-require("dotenv").config({
-  path: path.join(__dirname, ".env")
-});
-
-const connectDB = require("./config/db");
-const authRoutes = require("./routes/authRoutes");
-
-const app = express();
-
-// Middleware
-app.use(cors({
-  origin: [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173"
-  ],
-  credentials: true
-}));
-
-app.use(express.json());
-
-// Authentication routes
-app.use("/api/auth", authRoutes);
-
-// Home route
-app.get("/", (req, res) => {
-  res.send("SS Enterprises Backend is Running!");
-});
-
-// Health check
-app.get("/api/health", (req, res) => {
-  res.json({
-    server: "Running",
-    database:
-      mongoose.connection.readyState === 1
-        ? "Connected"
-        : "Disconnected"
-  });
-});
-
-// AfterShip configuration
-const AFTERSHIP_API_KEY = process.env.AFTERSHIP_API_KEY;
-
-const AFTERSHIP_BASE_URL =
-  "https://api.aftership.com/tracking/2026-07";
-
-const aftershipHeaders = {
-  "as-api-key": AFTERSHIP_API_KEY,
-  "Content-Type": "application/json"
-};
-
-// Track parcel
 app.post("/api/tracking/track", async (req, res) => {
   try {
-    const { trackingNumber } = req.body;
+    // Accept the array sent by TrackParcel.jsx
+    const numbers = Array.isArray(req.body.trackingNumbers)
+      ? req.body.trackingNumbers
+      : req.body.trackingNumber
+        ? [req.body.trackingNumber]
+        : [];
 
-    if (!trackingNumber) {
+    const trackingNumbers = numbers
+      .map(number => String(number).trim())
+      .filter(Boolean);
+
+    if (trackingNumbers.length === 0) {
       return res.status(400).json({
         success: false,
-        message: "Tracking number is required"
+        message: "Please enter your AWB number."
       });
     }
 
-    let trackingResponse;
-
-    // Find existing tracking
-    try {
-      trackingResponse = await axios.get(
-        `${AFTERSHIP_BASE_URL}/trackings/trackon/${encodeURIComponent(trackingNumber)}`,
-        { headers: aftershipHeaders }
-      );
-    } catch (error) {
-      if (error.response?.status !== 404) {
-        throw error;
-      }
-    }
-
-    // Create tracking if not found
-    if (!trackingResponse) {
-      trackingResponse = await axios.post(
-        `${AFTERSHIP_BASE_URL}/trackings`,
-        {
-          tracking: {
-            slug: "trackon",
-            tracking_number: trackingNumber
-          }
-        },
-        { headers: aftershipHeaders }
-      );
-    }
-
-    const tracking =
-      trackingResponse.data?.data?.tracking;
-
-    if (!tracking) {
-      return res.status(404).json({
+    if (trackingNumbers.length > 50) {
+      return res.status(400).json({
         success: false,
-        message: "Tracking details not found"
+        message: "You can track a maximum of 50 AWBs at a time."
       });
-    }
-
-    const checkpoints = tracking.checkpoints || [];
-
-    const events = checkpoints.map((checkpoint) => ({
-      date: checkpoint.checkpoint_time || "",
-      location: checkpoint.location || "",
-      message: checkpoint.message || "",
-      status: checkpoint.tag || ""
-    }));
-
-    res.json({
-      success: true,
-      trackingNumber: tracking.tracking_number,
-      referenceNumber: tracking.order_id || "",
-      carrier: tracking.slug || "Trackon",
-      status: tracking.tag || "Pending",
-      currentLocation:
-        checkpoints.length > 0
-          ? checkpoints[checkpoints.length - 1].location
-          : "",
-      bookingDate: tracking.ship_date || "",
-      expectedDelivery: tracking.expected_delivery || "",
-      events,
-      proofOfDelivery: tracking.signed_by || ""
-    });
-
-  } catch (error) {
-    console.error(
-      "Tracking Error:",
-      error.response?.data || error.message
-    );
-
-    res.status(500).json({
-      success: false,
-      message: "Unable to track parcel",
-      error: error.response?.data || error.message
-    });
-  }
-});
-
-// Start server after database connection
-const startServer = async () => {
-  try {
-    console.log(
-      "Mongo URI loaded:",
-      Boolean(process.env.MONGO_URI)
-    );
-
-    if (!process.env.MONGO_URI) {
-      throw new Error("MONGO_URI is missing from .env");
-    }
-
-    if (!process.env.JWT_SECRET) {
-      throw new Error("JWT_SECRET is missing from .env");
     }
 
     if (!AFTERSHIP_API_KEY) {
-      console.warn("Warning: AfterShip API key is missing");
+      return res.status(500).json({
+        success: false,
+        message: "AfterShip API key is missing."
+      });
     }
 
-    await connectDB();
+    // Format dates received from the tracking service
+    const formatDate = (value) => {
+      if (!value) return "";
 
-    const PORT = process.env.PORT || 5000;
+      const date = new Date(value);
 
-    app.listen(PORT, () => {
-      console.log(
-        `SS Enterprises backend running on port ${PORT}`
-      );
+      if (Number.isNaN(date.getTime())) {
+        return String(value);
+      }
+
+      return date.toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+      });
+    };
+
+    const formatTime = (value) => {
+      if (!value) return "";
+
+      const date = new Date(value);
+
+      if (Number.isNaN(date.getTime())) {
+        return "";
+      }
+
+      return date.toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true
+      });
+    };
+
+    // Fetch each AWB separately
+    const results = await Promise.all(
+      trackingNumbers.map(async (number) => {
+        try {
+          console.log("Tracking AWB:", number);
+
+          let tracking = null;
+
+          // 1. Search for an existing tracking
+          const searchResponse = await axios.get(
+            `${AFTERSHIP_BASE_URL}/trackings`,
+            {
+              headers: aftershipHeaders,
+              params: {
+                tracking_numbers: number,
+                slug: "trackon"
+              }
+            }
+          );
+
+          tracking =
+            searchResponse.data?.data?.trackings?.find(
+              item =>
+                item.tracking_number === number &&
+                item.slug === "trackon"
+            ) || null;
+
+          // 2. Create tracking if it does not exist
+          if (!tracking) {
+            try {
+              const createResponse = await axios.post(
+                `${AFTERSHIP_BASE_URL}/trackings`,
+                {
+                  tracking_number: number,
+                  slug: "trackon"
+                },
+                {
+                  headers: aftershipHeaders
+                }
+              );
+
+              tracking = createResponse.data?.data || null;
+
+            } catch (createError) {
+              // Search again if the tracking already exists
+              if (
+                createError.response?.status === 400 ||
+                createError.response?.status === 409
+              ) {
+                const retryResponse = await axios.get(
+                  `${AFTERSHIP_BASE_URL}/trackings`,
+                  {
+                    headers: aftershipHeaders,
+                    params: {
+                      tracking_numbers: number,
+                      slug: "trackon"
+                    }
+                  }
+                );
+
+                tracking =
+                  retryResponse.data?.data?.trackings?.find(
+                    item =>
+                      item.tracking_number === number &&
+                      item.slug === "trackon"
+                  ) || null;
+              } else {
+                throw createError;
+              }
+            }
+          }
+
+          if (!tracking) {
+            return {
+              trackingNumber: number,
+              error: "Tracking information not found."
+            };
+          }
+
+          // 3. Fetch the latest details
+          if (tracking.id) {
+            const detailResponse = await axios.get(
+              `${AFTERSHIP_BASE_URL}/trackings/${tracking.id}`,
+              {
+                headers: aftershipHeaders
+              }
+            );
+
+            tracking = detailResponse.data?.data || tracking;
+          }
+
+          // 4. Get actual checkpoints
+          const checkpoints = Array.isArray(tracking.checkpoints)
+            ? tracking.checkpoints
+            : [];
+
+          const sortedCheckpoints = [...checkpoints].sort(
+            (a, b) =>
+              new Date(b.checkpoint_time || 0) -
+              new Date(a.checkpoint_time || 0)
+          );
+
+          // 5. Format tracking history
+          const events = sortedCheckpoints.map(checkpoint => ({
+            status:
+              checkpoint.subtag_message ||
+              checkpoint.message ||
+              checkpoint.tag ||
+              "Shipment Update",
+
+            location:
+              checkpoint.location ||
+              checkpoint.city ||
+              "",
+
+            date: formatDate(checkpoint.checkpoint_time),
+
+            time: formatTime(checkpoint.checkpoint_time),
+
+            message: checkpoint.message || ""
+          }));
+
+          const latestCheckpoint = sortedCheckpoints[0];
+
+          // 6. Get actual expected delivery date if available
+          const expectedDate =
+            tracking.courier_estimated_delivery_date
+              ?.estimated_delivery_date ||
+            tracking.latest_estimated_delivery?.datetime ||
+            tracking.first_estimated_delivery?.datetime ||
+            "";
+
+          // 7. Return data in the format React expects
+          return {
+            trackingNumber: number,
+
+            carrier: "Trackon",
+
+            status:
+              latestCheckpoint?.subtag_message ||
+              latestCheckpoint?.message ||
+              tracking.subtag_message ||
+              tracking.tag ||
+              "Tracking information not available.",
+
+            currentLocation:
+              latestCheckpoint?.location ||
+              latestCheckpoint?.city ||
+              "",
+
+            bookingDate: formatDate(
+              tracking.shipment_pickup_date ||
+              tracking.tracking_ship_date ||
+              tracking.ship_date
+            ),
+
+            expectedDelivery: formatDate(expectedDate),
+
+            events
+          };
+
+        } catch (error) {
+          console.error(
+            `AWB ${number} tracking error:`,
+            error.response?.data || error.message
+          );
+
+          return {
+            trackingNumber: number,
+            error:
+              error.response?.data?.meta?.message ||
+              error.response?.data?.message ||
+              "Unable to fetch tracking details."
+          };
+        }
+      })
+    );
+
+    console.log("Tracking results prepared:", results.length);
+
+    // Match the frontend's response.data.results
+    return res.json({
+      success: true,
+      results
     });
 
   } catch (error) {
     console.error(
-      "Server startup failed:",
-      error.message
+      "Tracking API error:",
+      error.response?.data || error.message
     );
 
-    process.exit(1);
+    return res.status(
+      error.response?.status || 500
+    ).json({
+      success: false,
+      message:
+        error.response?.data?.meta?.message ||
+        error.response?.data?.message ||
+        "Unable to track parcel."
+    });
   }
-};
-
-startServer();
+});

@@ -29,6 +29,26 @@ function getSavedPODs() {
   }
 }
 
+// SORT BY ACTUAL DATE, THEN SERIAL NUMBER
+const sortPODsByDate = (records) => {
+  return [...records].sort((a, b) => {
+    const dateA = String(a.date || "");
+    const dateB = String(b.date || "");
+
+    const dateComparison = dateA.localeCompare(dateB);
+
+    if (dateComparison !== 0) {
+      return dateComparison;
+    }
+
+    return String(a.srno || "").localeCompare(
+      String(b.srno || ""),
+      undefined,
+      { numeric: true }
+    );
+  });
+};
+
 function PODManagement() {
   const [pods, setPods] = useState(getSavedPODs);
   const [form, setForm] = useState(emptyForm);
@@ -44,11 +64,10 @@ function PODManagement() {
     window.dispatchEvent(new Event("ssDataUpdated"));
   }, [pods]);
 
-  // Update form fields
   const updateField = (e) => {
     const { name, value } = e.target;
 
-    setForm((previous) => ({
+    setForm(previous => ({
       ...previous,
       [name]: value
     }));
@@ -56,7 +75,6 @@ function PODManagement() {
     setMessage("");
   };
 
-  // Reset form
   const resetForm = () => {
     setForm({
       ...emptyForm,
@@ -67,7 +85,7 @@ function PODManagement() {
     setMessage("");
   };
 
-  // Save record
+  // SAVE RECORD
   const savePOD = (e) => {
     e.preventDefault();
 
@@ -81,7 +99,7 @@ function PODManagement() {
     }
 
     const duplicateSrNo = pods.some(
-      (pod) =>
+      pod =>
         String(pod.srno).trim().toLowerCase() ===
           form.srno.trim().toLowerCase() &&
         pod.id !== editingId
@@ -93,8 +111,8 @@ function PODManagement() {
     }
 
     if (editingId) {
-      setPods((previous) =>
-        previous.map((pod) =>
+      setPods(previous =>
+        previous.map(pod =>
           pod.id === editingId
             ? { ...form, id: editingId }
             : pod
@@ -109,7 +127,7 @@ function PODManagement() {
         createdAt: new Date().toISOString()
       };
 
-      setPods((previous) => [newPOD, ...previous]);
+      setPods(previous => [...previous, newPOD]);
       setMessage("POD record saved successfully.");
     }
 
@@ -121,7 +139,7 @@ function PODManagement() {
     setEditingId(null);
   };
 
-  // Edit record
+  // EDIT RECORD
   const editPOD = (pod) => {
     setForm({
       srno: pod.srno || "",
@@ -142,7 +160,7 @@ function PODManagement() {
     });
   };
 
-  // Delete record
+  // DELETE RECORD
   const deletePOD = (id) => {
     const confirmed = window.confirm(
       "Are you sure you want to delete this record?"
@@ -150,8 +168,8 @@ function PODManagement() {
 
     if (!confirmed) return;
 
-    setPods((previous) =>
-      previous.filter((pod) => pod.id !== id)
+    setPods(previous =>
+      previous.filter(pod => pod.id !== id)
     );
 
     if (editingId === id) {
@@ -161,11 +179,11 @@ function PODManagement() {
     setMessage("Record deleted successfully.");
   };
 
-  // Search records
+  // SEARCH RECORDS
   const filteredPods = useMemo(() => {
     const term = search.trim().toLowerCase();
 
-    return pods.filter((pod) =>
+    const result = pods.filter(pod =>
       [
         pod.srno,
         pod.date,
@@ -174,24 +192,27 @@ function PODManagement() {
         pod.weight,
         pod.amount,
         pod.remarks
-      ].some((value) =>
+      ].some(value =>
         String(value || "").toLowerCase().includes(term)
       )
     );
+
+    return sortPODsByDate(result);
   }, [pods, search]);
 
-  // Daily records
+  // DAILY RECORDS
   const dailyPods = useMemo(
-    () => pods.filter((pod) => pod.date === selectedDate),
+    () => sortPODsByDate(
+      pods.filter(pod => pod.date === selectedDate)
+    ),
     [pods, selectedDate]
   );
 
-  // Monthly records
+  // MONTHLY RECORDS
   const monthlyPods = useMemo(
-    () =>
-      pods.filter(
-        (pod) => pod.date?.slice(0, 7) === selectedMonth
-      ),
+    () => sortPODsByDate(
+      pods.filter(pod => pod.date?.slice(0, 7) === selectedMonth)
+    ),
     [pods, selectedMonth]
   );
 
@@ -205,7 +226,7 @@ function PODManagement() {
     0
   );
 
-  // Excel styling
+  // EXCEL STYLING
   const styleWorksheet = (worksheet, rowCount) => {
     const totalRows = rowCount + 1;
     const totalCols = 7;
@@ -307,14 +328,17 @@ function PODManagement() {
     };
   };
 
-  // Generate Excel
+  // GENERATE EXCEL
   const exportExcel = (records, fileName) => {
     if (records.length === 0) {
       alert("No records found for the selected period.");
       return;
     }
 
-    const rows = records.map((pod) => ({
+    // ALWAYS SORT BEFORE EXCEL GENERATION
+    const sortedRecords = sortPODsByDate(records);
+
+    const rows = sortedRecords.map(pod => ({
       "Sr. No.": pod.srno || "",
       "Date": pod.date || "",
       "POD Number": pod.podNumber || "",
@@ -339,7 +363,7 @@ function PODManagement() {
     XLSX.writeFile(workbook, `${fileName}.xlsx`);
   };
 
-  // Daily Excel
+  // DAILY EXCEL
   const exportDaily = () => {
     exportExcel(
       dailyPods,
@@ -347,7 +371,7 @@ function PODManagement() {
     );
   };
 
-  // Monthly Excel
+  // MONTHLY EXCEL
   const exportMonthly = () => {
     exportExcel(
       monthlyPods,
@@ -374,7 +398,6 @@ function PODManagement() {
 
         <div className="pod-total-chip">
           <span>▣</span>
-
           <div>
             <strong>{pods.length}</strong>
             <small>Total Records</small>
@@ -398,7 +421,7 @@ function PODManagement() {
           <div>
             <small>Today's Records</small>
             <h2>
-              {pods.filter((pod) => pod.date === today()).length}
+              {pods.filter(pod => pod.date === today()).length}
             </h2>
           </div>
         </div>
@@ -533,7 +556,6 @@ function PODManagement() {
           )}
 
           <div className="pod-form-actions">
-
             <button
               type="button"
               className="pod-reset-btn"
@@ -545,7 +567,6 @@ function PODManagement() {
             <button type="submit" className="pod-save-btn">
               {editingId ? "Update Record" : "+ Save Record"}
             </button>
-
           </div>
         </form>
       </section>
@@ -555,14 +576,10 @@ function PODManagement() {
 
         <div className="pod-panel-heading">
           <div>
-            <span className="pod-section-label">
-              EXCEL GENERATOR
-            </span>
-
+            <span className="pod-section-label">EXCEL GENERATOR</span>
             <h2>Generate Excel Reports</h2>
-
             <p>
-              Download your daily or monthly POD register in Excel format.
+              Download daily or monthly POD reports in date order.
             </p>
           </div>
 
@@ -571,13 +588,9 @@ function PODManagement() {
 
         <div className="excel-export-grid">
 
-          {/* DAILY REPORT */}
           <div className="excel-export-card">
-
             <span className="excel-card-label">DAILY REPORT</span>
-
             <h3>Daily POD Excel</h3>
-
             <p>Download records for your selected date.</p>
 
             <label>
@@ -585,7 +598,7 @@ function PODManagement() {
               <input
                 type="date"
                 value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
+                onChange={e => setSelectedDate(e.target.value)}
               />
             </label>
 
@@ -599,16 +612,11 @@ function PODManagement() {
                 ↓ Download Daily Excel
               </button>
             </div>
-
           </div>
 
-          {/* MONTHLY REPORT */}
           <div className="excel-export-card">
-
             <span className="excel-card-label">MONTHLY REPORT</span>
-
             <h3>Monthly POD Excel</h3>
-
             <p>Download all records for your selected month.</p>
 
             <label>
@@ -616,7 +624,7 @@ function PODManagement() {
               <input
                 type="month"
                 value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
+                onChange={e => setSelectedMonth(e.target.value)}
               />
             </label>
 
@@ -630,14 +638,13 @@ function PODManagement() {
                 ↓ Download Monthly Excel
               </button>
             </div>
-
           </div>
 
         </div>
 
         <div className="excel-note">
-          ✓ Your Excel file includes a dark header, white bold text,
-          borders and alternating row colours.
+          ✓ Excel includes date-sorted records, dark headers, white bold
+          text, borders and alternating row colours.
         </div>
 
       </section>
@@ -648,9 +655,7 @@ function PODManagement() {
         <div className="pod-panel-heading">
           <div>
             <span className="pod-section-label">RECORD ARCHIVE</span>
-
             <h2>All POD Records</h2>
-
             <p>View, search, edit and delete your records.</p>
           </div>
 
@@ -661,17 +666,15 @@ function PODManagement() {
 
         <div className="pod-search">
           <span>⌕</span>
-
           <input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={e => setSearch(e.target.value)}
             placeholder="Search serial number, POD number or destination..."
           />
         </div>
 
         <div className="pod-table-wrap">
           <table className="pod-table">
-
             <thead>
               <tr>
                 <th>SR. NO.</th>
@@ -687,7 +690,7 @@ function PODManagement() {
 
             <tbody>
               {filteredPods.length > 0 ? (
-                filteredPods.map((pod) => (
+                filteredPods.map(pod => (
                   <tr key={pod.id}>
                     <td className="pod-awb">{pod.srno}</td>
                     <td>{pod.date}</td>
@@ -698,10 +701,8 @@ function PODManagement() {
                       ₹{Number(pod.amount || 0).toLocaleString("en-IN")}
                     </td>
                     <td>{pod.remarks || "—"}</td>
-
                     <td>
                       <div className="pod-row-actions">
-
                         <button
                           type="button"
                           className="pod-edit-btn"
@@ -717,7 +718,6 @@ function PODManagement() {
                         >
                           Delete
                         </button>
-
                       </div>
                     </td>
                   </tr>
@@ -730,7 +730,6 @@ function PODManagement() {
                 </tr>
               )}
             </tbody>
-
           </table>
         </div>
 

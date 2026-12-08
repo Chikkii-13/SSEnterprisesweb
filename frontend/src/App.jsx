@@ -29,6 +29,7 @@ function Login() {
   const [page, setPage] = useState("login");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const [form, setForm] = useState({
     name: "",
@@ -40,11 +41,14 @@ function Login() {
   });
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    setForm({
+      ...form,
+      [e.target.name]: e.target.value
+    });
     setError("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
@@ -80,86 +84,89 @@ function Login() {
         setError("Passwords do not match.");
         return;
       }
+    }
 
-      const users = JSON.parse(
-        localStorage.getItem("ssUsers") || "[]"
-      );
+    try {
+      setLoading(true);
 
-      if (users.some(user => user.email.toLowerCase() === email)) {
-        setError("Email already registered.");
+      const endpoint =
+        page === "register"
+          ? "http://127.0.0.1:5000/api/auth/register"
+          : "http://127.0.0.1:5000/api/auth/login";
+
+      const payload =
+        page === "register"
+          ? {
+              fullName: form.name.trim(),
+              email,
+              mobile: form.mobile,
+              emergencyContact: form.emergency,
+              password: form.password,
+              confirmPassword: form.confirmPassword
+            }
+          : {
+              email,
+              password: form.password
+            };
+
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Something went wrong.");
+      }
+
+      if (page === "register") {
+        alert("Registration successful! Please login.");
+
+        setForm({
+          name: "",
+          email,
+          mobile: "",
+          emergency: "",
+          password: "",
+          confirmPassword: ""
+        });
+
+        setPage("login");
         return;
       }
 
-      users.push({
-        name: form.name.trim(),
-        email,
-        mobile: form.mobile,
-        emergency: form.emergency,
-        password: form.password,
-        role: "customer"
-      });
+      if (!data.token || !data.user) {
+        throw new Error("Login response is missing authentication details.");
+      }
 
-      localStorage.setItem("ssUsers", JSON.stringify(users));
+      localStorage.setItem("ssToken", data.token);
 
-      alert("Registration successful! Please login.");
-
-      setForm({
-        name: "",
-        email,
-        mobile: "",
-        emergency: "",
-        password: "",
-        confirmPassword: ""
-      });
-
-      setPage("login");
-      return;
-    }
-
-    // DEMO ADMIN LOGIN
-    if (
-      email === "admin123@gmail.com" &&
-      form.password === "Admin@123"
-    ) {
       localStorage.setItem(
         "ssCurrentUser",
         JSON.stringify({
-          name: "SS Enterprises Admin",
-          email,
-          role: "admin"
+          id: data.user.id,
+          name: data.user.fullName,
+          email: data.user.email,
+          mobile: data.user.mobile,
+          emergency: data.user.emergencyContact,
+          role: data.user.role
         })
       );
 
-      navigate("/admin");
-      return;
-    }
+      if (data.user.role === "admin") {
+        navigate("/admin");
+      } else {
+        navigate("/dashboard");
+      }
 
-    // CUSTOMER LOGIN
-    const users = JSON.parse(
-      localStorage.getItem("ssUsers") || "[]"
-    );
-
-    const customer = users.find(
-      user =>
-        user.email.toLowerCase() === email &&
-        user.password === form.password
-    );
-
-    if (customer) {
-      localStorage.setItem(
-        "ssCurrentUser",
-        JSON.stringify({
-          name: customer.name,
-          email: customer.email,
-          mobile: customer.mobile,
-          emergency: customer.emergency,
-          role: "customer"
-        })
-      );
-
-      navigate("/dashboard");
-    } else {
-      setError("Invalid email or password.");
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -175,8 +182,16 @@ function Login() {
 
           <div className="brand-content">
             <div className="delivery-icon">📦</div>
-            <p className="small-heading">SMART COURIER SOLUTIONS</p>
-            <h1>Delivering Trust,<br />Every Single Mile.</h1>
+
+            <p className="small-heading">
+              SMART COURIER SOLUTIONS
+            </p>
+
+            <h1>
+              Delivering Trust,
+              <br />
+              Every Single Mile.
+            </h1>
 
             <p className="brand-description">
               Your trusted partner for secure parcel delivery,
@@ -191,6 +206,7 @@ function Login() {
         </section>
 
         <section className="form-panel">
+
           <div className="mobile-brand">
             <div className="brand-icon">SS</div>
             <span>SS ENTERPRISES</span>
@@ -313,11 +329,21 @@ function Login() {
               )}
 
               {error && (
-                <div className="error-message">{error}</div>
+                <div className="error-message">
+                  {error}
+                </div>
               )}
 
-              <button type="submit" className="submit-button">
-                {page === "login" ? "Sign In →" : "Create Account →"}
+              <button
+                type="submit"
+                className="submit-button"
+                disabled={loading}
+              >
+                {loading
+                  ? "Please wait..."
+                  : page === "login"
+                    ? "Sign In →"
+                    : "Create Account →"}
               </button>
 
             </form>
@@ -356,7 +382,9 @@ function ProtectedRoute({ role }) {
     localStorage.getItem("ssCurrentUser") || "null"
   );
 
-  if (!currentUser || currentUser.role !== role) {
+  const token = localStorage.getItem("ssToken");
+
+  if (!currentUser || !token || currentUser.role !== role) {
     return <Navigate to="/login" replace />;
   }
 
@@ -372,8 +400,11 @@ function Navigation() {
     localStorage.getItem("ssCurrentUser") || "null"
   );
 
+  const isAdmin = user?.role === "admin";
+
   const logout = () => {
     localStorage.removeItem("ssCurrentUser");
+    localStorage.removeItem("ssToken");
     navigate("/login", { replace: true });
   };
 
@@ -382,10 +413,18 @@ function Navigation() {
 
       <aside className="app-sidebar">
 
-        <h2>S S ENTERPRISES <br /><span  className="highlight-text">Shravani Express Services</span></h2>
+        <h2>
+          S S ENTERPRISES
+          <br />
+          <span className="highlight-text">
+            Shravani Express Services
+          </span>
+        </h2>
 
         <nav>
-          {user?.role === "customer" ? (
+          {isAdmin ? (
+            <Link to="/admin">Admin Dashboard</Link>
+          ) : (
             <>
               <Link to="/dashboard">Dashboard</Link>
               <Link to="/book-parcel">Book a Parcel</Link>
@@ -394,8 +433,6 @@ function Navigation() {
               <Link to="/rate-card">Rate Card</Link>
               <Link to="/profile">My Profile</Link>
             </>
-          ) : (
-            <Link to="/admin">Admin Dashboard</Link>
           )}
         </nav>
 
@@ -438,7 +475,7 @@ function App() {
           </Route>
         </Route>
 
-        {/* ADMIN ROUTE */}
+        {/* ADMIN ROUTES */}
 
         <Route element={<ProtectedRoute role="admin" />}>
           <Route element={<Navigation />}>
@@ -446,8 +483,15 @@ function App() {
           </Route>
         </Route>
 
-        <Route path="/" element={<Navigate to="/login" replace />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route
+          path="/"
+          element={<Navigate to="/login" replace />}
+        />
+
+        <Route
+          path="*"
+          element={<Navigate to="/login" replace />}
+        />
 
       </Routes>
     </BrowserRouter>

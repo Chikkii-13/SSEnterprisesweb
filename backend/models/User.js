@@ -40,6 +40,11 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ["customer", "admin"],
       default: "customer"
+    },
+
+    isActive: {
+      type: Boolean,
+      default: true
     }
   },
   {
@@ -47,14 +52,12 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-// Encrypt password before saving
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) return;
 
   this.password = await bcrypt.hash(this.password, 12);
 });
 
-// Compare login password
 userSchema.methods.comparePassword = async function (enteredPassword) {
   return bcrypt.compare(enteredPassword, this.password);
 };

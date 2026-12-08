@@ -2,11 +2,11 @@
 const express = require("express");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const authMiddleware = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// Generate JWT token
-const generateToken = (user) => {
+const generateToken = user => {
   return jwt.sign(
     {
       id: user._id,
@@ -15,6 +15,17 @@ const generateToken = (user) => {
     process.env.JWT_SECRET,
     { expiresIn: "7d" }
   );
+};
+
+const adminOnly = (req, res, next) => {
+  if (req.user.role !== "admin") {
+    return res.status(403).json({
+      success: false,
+      message: "Admin permission required."
+    });
+  }
+
+  next();
 };
 
 // CUSTOMER REGISTRATION
@@ -43,9 +54,9 @@ router.post("/register", async (req, res) => {
       });
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const normalizedEmail = email.toLowerCase().trim();
 
-    if (!emailRegex.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       return res.status(400).json({
         success: false,
         message: "Please enter a valid email address."
@@ -81,23 +92,26 @@ router.post("/register", async (req, res) => {
     }
 
     const existingUser = await User.findOne({
-      email: email.toLowerCase().trim()
+      email: normalizedEmail
     });
 
     if (existingUser) {
       return res.status(409).json({
         success: false,
-        message: "This email is already registered."
+        message: existingUser.isActive
+          ? "This email is already registered."
+          : "This account is deactivated. Please contact the administrator."
       });
     }
 
     const user = await User.create({
-      fullName,
-      email,
+      fullName: fullName.trim(),
+      email: normalizedEmail,
       mobile,
       emergencyContact,
       password,
-      role: "customer"
+      role: "customer",
+      isActive: true
     });
 
     const token = generateToken(user);
@@ -142,10 +156,10 @@ router.post("/login", async (req, res) => {
       email: email.toLowerCase().trim()
     });
 
-    if (!user) {
+    if (!user || !user.isActive) {
       return res.status(401).json({
         success: false,
-        message: "Invalid email or password."
+        message: "Invalid email or password, or account deactivated."
       });
     }
 
@@ -183,5 +197,73 @@ router.post("/login", async (req, res) => {
     });
   }
 });
+
+// ADMIN: GET ALL REGISTERED CUSTOMERS
+router.get(
+  "/customers",
+  authMiddleware,
+  adminOnly,
+  async (req, res) => {
+    try {
+      const customers = await User.find({
+        role: "customer",
+        isActive: true
+      })
+        .select("-password")
+        .sort({ createdAt: -1 });
+
+      res.status(200).json({
+        success: true,
+        customers
+      });
+
+    } catch (error) {
+      console.error("Customer fetch error:", error);
+
+      res.status(500).json({
+        success: false,
+        message: "Unable to fetch customers."
+      });
+    }
+  }
+);
+
+// ADMIN: DEACTIVATE CUSTOMER ACCOUNT
+router.delete(
+  "/customers/:id",
+  authMiddleware,
+  adminOnly,
+  async (req, res) => {
+    try {
+      const customer = await User.findOne({
+        _id: req.params.id,
+        role: "customer"
+      });
+
+      if (!customer) {
+        return res.status(404).json({
+          success: false,
+          message: "Customer not found."
+        });
+      }
+
+      customer.isActive = false;
+      await customer.save();
+
+      res.status(200).json({
+        success: true,
+        message: "Customer account deactivated successfully."
+      });
+
+    } catch (error) {
+      console.error("Customer deletion error:", error);
+
+      res.status(500).json({
+        success: false,
+        message: "Unable to deactivate customer."
+      });
+    }
+  }
+);
 
 module.exports = router;

@@ -24,9 +24,15 @@ const authMiddleware = async (req, res, next) => {
       });
     }
 
-    req.user = user;
+    if (!user.isActive) {
+      return res.status(403).json({
+        message: "Your account has been deactivated. Please contact the administrator."
+      });
+    }
 
+    req.user = user;
     next();
+
   } catch (error) {
     return res.status(401).json({
       message: "Invalid or expired token"

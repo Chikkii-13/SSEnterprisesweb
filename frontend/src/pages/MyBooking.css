@@ -571,3 +571,41 @@
     font-size: 32px;
   }
 }
+
+/* BOOKING REFRESH */
+
+.history-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.booking-refresh-button {
+  padding: 9px 15px;
+  border: 1px solid #D2BDAA;
+  border-radius: 9px;
+  background: #F7F0E7;
+  color: #593824;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.booking-refresh-button:hover {
+  background: #593824;
+  color: white;
+}
+
+.booking-refresh-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .history-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

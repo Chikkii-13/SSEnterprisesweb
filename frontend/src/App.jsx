@@ -21,6 +21,7 @@ import RateCard from "./pages/RateCard";
 import Profile from "./pages/Profile";
 import AdminDashboard from "./pages/AdminDashboard";
 import DeliveryNetwork from "./pages/DeliveryNetwork";
+import AboutUs from "./pages/AboutUs";
 
 // LOGIN AND REGISTER
 
@@ -98,17 +99,17 @@ function Login() {
       const payload =
         page === "register"
           ? {
-              fullName: form.name.trim(),
-              email,
-              mobile: form.mobile,
-              emergencyContact: form.emergency,
-              password: form.password,
-              confirmPassword: form.confirmPassword
-            }
+            fullName: form.name.trim(),
+            email,
+            mobile: form.mobile,
+            emergencyContact: form.emergency,
+            password: form.password,
+            confirmPassword: form.confirmPassword
+          }
           : {
-              email,
-              password: form.password
-            };
+            email,
+            password: form.password
+          };
 
       const response = await fetch(endpoint, {
         method: "POST",
@@ -483,7 +484,14 @@ function Navigation() {
               >
                 Our Network
               </NavLink>
-
+              <NavLink
+                to="/about"
+                className={({ isActive }) =>
+                  `nav-link ${isActive ? "active" : ""}`
+                }
+              >
+                About Us
+              </NavLink>
               <NavLink
                 to="/rate-card"
                 className={({ isActive }) =>
@@ -566,6 +574,7 @@ function App() {
             <Route path="/rate-card" element={<RateCard />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/delivery-network" element={<DeliveryNetwork />} />
+            <Route path="/about" element={<AboutUs />} />
           </Route>
         </Route>
 

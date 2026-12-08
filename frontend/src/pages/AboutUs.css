@@ -1,0 +1,483 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap');
+
+.about-page {
+  --dark: #382319;
+  --brown: #5b3a29;
+  --caramel: #a87952;
+  --beige: #d9bea2;
+  --cream: #f6efe6;
+  --ivory: #fcf9f4;
+
+  width: 100%;
+  overflow: hidden;
+  background: var(--ivory);
+  color: var(--dark);
+  font-family: 'DM Sans', sans-serif;
+}
+
+.about-page * {
+  box-sizing: border-box;
+}
+
+.about-page h1,
+.about-page h2 {
+  font-family: 'Playfair Display', serif;
+  font-weight: 500;
+}
+
+
+/* HERO */
+
+.about-hero {
+  min-height: 570px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 90px 11%;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(194, 147, 104, .25), transparent 30%),
+    linear-gradient(115deg, #29180f, #513524 65%, #704b34);
+  color: #fff8ef;
+}
+
+.hero-text {
+  max-width: 720px;
+  position: relative;
+  z-index: 2;
+}
+
+.hero-label {
+  display: block;
+  color: #e2bd98;
+  font-size: 10px;
+  letter-spacing: 4px;
+  font-weight: 700;
+  margin-bottom: 28px;
+}
+
+.about-hero h1 {
+  font-size: clamp(48px, 6.5vw, 78px);
+  line-height: 1.13;
+  letter-spacing: -1.5px;
+  margin: 0;
+  color: #fff8ef;
+}
+
+.about-hero h1 span {
+  color: #d9b18a;
+  font-style: italic;
+}
+
+.hero-text > p {
+  color: #f0e2d5;
+  max-width: 490px;
+  font-size: 15px;
+  line-height: 2;
+  margin: 26px 0 32px;
+}
+
+.hero-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 20px;
+  color: #fff5e9;
+  text-decoration: none;
+  font-size: 11px;
+  letter-spacing: 2px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #c49a73;
+  transition: .3s ease;
+}
+
+.hero-link:hover {
+  color: #e4b98e;
+  gap: 28px;
+}
+
+.hero-link span {
+  font-size: 20px;
+}
+
+.hero-year {
+  position: absolute;
+  right: 11%;
+  bottom: 95px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.hero-year span {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: #e2bd98;
+}
+
+.hero-year strong {
+  font-family: 'Playfair Display', serif;
+  font-size: 55px;
+  font-weight: 400;
+  color: #f3d8bc;
+}
+
+.hero-bottom-text {
+  position: absolute;
+  bottom: 27px;
+  left: 11%;
+  color: #d6b79a;
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+
+
+/* FOUNDERS STORY */
+
+.founders-section {
+  padding: 110px 8%;
+  background: var(--cream);
+}
+
+.founders-container {
+  max-width: 1180px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: 85px;
+  align-items: center;
+}
+
+.founders-visual {
+  position: relative;
+  padding: 0 25px 65px 0;
+}
+
+.photo-frame {
+  padding: 13px;
+  background: #fffaf3;
+  box-shadow: 0 25px 65px rgba(56, 35, 25, .15);
+  position: relative;
+}
+
+.photo-frame::before {
+  content: "";
+  position: absolute;
+  inset: -14px 14px 14px -14px;
+  border: 1px solid #b68b67;
+  pointer-events: none;
+}
+
+.photo-frame img {
+  width: 100%;
+  height: 470px;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+  position: relative;
+}
+
+.photo-note {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 23px;
+}
+
+.photo-note span {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: #9b785d;
+}
+
+.photo-note strong {
+  font-family: 'Playfair Display', serif;
+  font-size: 23px;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--brown);
+}
+
+.photo-year {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 18px 31px;
+  background: var(--dark);
+  color: #edc9a4;
+  font-family: 'Playfair Display', serif;
+  font-size: 37px;
+  box-shadow: 0 12px 25px rgba(0,0,0,.15);
+}
+
+.section-label {
+  display: inline-block;
+  color: #986b48;
+  font-size: 10px;
+  letter-spacing: 3px;
+  font-weight: 700;
+  margin-bottom: 22px;
+}
+
+.founders-story h2 {
+  font-size: clamp(36px, 4.2vw, 52px);
+  line-height: 1.23;
+  color: var(--dark);
+  margin: 0;
+}
+
+.founders-story h2 em {
+  color: #a77952;
+  font-weight: 400;
+}
+
+.story-line {
+  height: 2px;
+  width: 62px;
+  background: var(--caramel);
+  margin: 27px 0;
+}
+
+.founders-story p {
+  color: #705746;
+  font-size: 14px;
+  line-height: 2;
+  margin: 0 0 18px;
+}
+
+.founders-story .story-lead {
+  font-family: 'Playfair Display', serif;
+  font-size: 19px;
+  line-height: 1.7;
+  color: #513726;
+  font-weight: 500;
+}
+
+.story-quote {
+  border-left: 3px solid #a87952;
+  padding: 18px 22px;
+  margin: 27px 0;
+  background: #eee1d2;
+  color: #5c3d2a;
+  font-family: 'Playfair Display', serif;
+  font-size: 17px;
+  line-height: 1.8;
+  font-style: italic;
+}
+
+.founder-sign {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.founder-sign span {
+  color: #92765f;
+  font-size: 12px;
+}
+
+.founder-sign strong {
+  font-family: 'Playfair Display', serif;
+  font-size: 24px;
+  font-style: italic;
+  color: #553725;
+  font-weight: 500;
+}
+
+
+/* SHRAVANI / LEGACY */
+
+.legacy-section {
+  position: relative;
+  padding: 100px 9% 45px;
+  background:
+    radial-gradient(circle at 85% 10%, rgba(191, 148, 106, .2), transparent 35%),
+    linear-gradient(120deg, #352117, #61432f);
+  color: #fff6eb;
+}
+
+.legacy-content {
+  max-width: 780px;
+  margin: 0 auto 85px;
+  text-align: center;
+}
+
+.legacy-content .section-label {
+  color: #e1bd99;
+}
+
+.legacy-content h2 {
+  font-size: clamp(42px, 5.5vw, 65px);
+  line-height: 1.2;
+  color: #fff7ed;
+  margin: 0 0 30px;
+}
+
+.legacy-content h2 em {
+  color: #dfb88f;
+  font-weight: 400;
+}
+
+.legacy-content > p {
+  color: #f0e1d3;
+  max-width: 690px;
+  margin: 0 auto 19px;
+  font-size: 14px;
+  line-height: 2;
+}
+
+.legacy-content > .legacy-highlight {
+  margin-top: 30px;
+  color: #f2cba5;
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 19px;
+}
+
+.shravani-signature {
+  margin-top: 35px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.shravani-signature span,
+.shravani-signature small {
+  color: #e2c8af;
+  font-size: 11px;
+}
+
+.shravani-signature strong {
+  color: #edc39c;
+  font-family: 'Playfair Display', serif;
+  font-size: 43px;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.legacy-bottom {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  border-top: 1px solid rgba(237, 201, 164, .25);
+  padding-top: 28px;
+}
+
+.legacy-bottom span {
+  width: 35px;
+  height: 1px;
+  background: #b68a64;
+}
+
+.legacy-bottom p {
+  color: #edc9a5;
+  font-size: 10px;
+  letter-spacing: 3px;
+  margin: 0;
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 900px) {
+  .founders-container {
+    gap: 45px;
+  }
+
+  .photo-frame img {
+    height: 400px;
+  }
+}
+
+@media (max-width: 650px) {
+  .about-hero {
+    min-height: 550px;
+    padding: 85px 7%;
+    align-items: flex-start;
+  }
+
+  .about-hero h1 {
+    font-size: 46px;
+  }
+
+  .hero-text > p {
+    font-size: 14px;
+  }
+
+  .hero-year {
+    right: 8%;
+    bottom: 65px;
+  }
+
+  .hero-year strong {
+    font-size: 40px;
+  }
+
+  .hero-bottom-text {
+    left: 7%;
+    font-size: 8px;
+    letter-spacing: 1.5px;
+  }
+
+  .founders-section {
+    padding: 75px 7%;
+  }
+
+  .founders-container {
+    grid-template-columns: 1fr;
+    gap: 55px;
+  }
+
+  .founders-visual {
+    max-width: 480px;
+    width: 100%;
+    margin: auto;
+  }
+
+  .photo-frame img {
+    height: 350px;
+  }
+
+  .founders-story h2 {
+    font-size: 40px;
+  }
+
+  .legacy-section {
+    padding: 75px 7% 35px;
+  }
+
+  .legacy-content {
+    margin-bottom: 60px;
+  }
+
+  .legacy-content h2 {
+    font-size: 43px;
+  }
+
+  .legacy-bottom {
+    gap: 10px;
+  }
+
+  .legacy-bottom p {
+    font-size: 8px;
+    letter-spacing: 1.5px;
+  }
+
+  .legacy-bottom span {
+    width: 20px;
+  }
+}
+
+@media (max-width: 390px) {
+  .about-hero h1 {
+    font-size: 39px;
+  }
+
+  .photo-frame img {
+    height: 290px;
+  }
+
+  .founders-story h2 {
+    font-size: 35px;
+  }
+}

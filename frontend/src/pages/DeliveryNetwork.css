@@ -482,7 +482,7 @@
 .network-intro {
   max-width: 1300px;
   margin: auto;
-  padding: 110px 7%;
+  padding:60px 7%;
   display: grid;
   grid-template-columns: 1fr .85fr;
   gap: 90px;
@@ -530,7 +530,7 @@
 ===================================================== */
 
 .network-explorer {
-  padding: 100px 7%;
+  padding: 60px 7%;
   background:
     radial-gradient(circle at 100% 0%, rgba(196,154,101,.08), transparent 30%),
     #f0e9df;

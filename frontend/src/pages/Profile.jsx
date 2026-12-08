@@ -6,14 +6,18 @@ import Footer from "../components/Footer";
 function Profile() {
   const [isEditing, setIsEditing] = useState(false);
 
+  const user = JSON.parse(
+    localStorage.getItem("ssCurrentUser") || "null"
+  );
+
   const [profile, setProfile] = useState({
-    fullName: "Customer Name",
-    email: "customer@example.com",
-    mobile: "9876543210",
-    emergency: "9876501234",
-    address: "Enter your address",
-    city: "Mumbai",
-    pincode: "400001"
+    fullName: user?.fullName || user?.name || "",
+    email: user?.email || "",
+    mobile: user?.mobile || "",
+    emergency: user?.emergencyContact || user?.emergency || "",
+    address: user?.address || "",
+    city: user?.city || "",
+    pincode: user?.pincode || ""
   });
 
   const handleChange = (e) => {
@@ -24,8 +28,25 @@ function Profile() {
   };
 
   const handleSave = () => {
+    const updatedUser = {
+      ...user,
+      fullName: profile.fullName,
+      name: profile.fullName,
+      email: profile.email,
+      mobile: profile.mobile,
+      emergencyContact: profile.emergency,
+      address: profile.address,
+      city: profile.city,
+      pincode: profile.pincode
+    };
+
+    localStorage.setItem(
+      "ssCurrentUser",
+      JSON.stringify(updatedUser)
+    );
+
     setIsEditing(false);
-    alert("Profile updated successfully!");
+    alert("Profile updated locally. Backend saving is not connected yet.");
   };
 
   return (
@@ -42,11 +63,11 @@ function Profile() {
 
         <div className="profile-sidebar">
           <div className="profile-avatar">
-            {profile.fullName.charAt(0).toUpperCase()}
+            {(profile.fullName || "C").charAt(0).toUpperCase()}
           </div>
 
-          <h2>{profile.fullName}</h2>
-          <p>{profile.email}</p>
+          <h2>{profile.fullName || "Customer"}</h2>
+          <p>{profile.email || "No email available"}</p>
 
           <div className="profile-account">
             <span>Account Type</span>
@@ -89,8 +110,7 @@ function Profile() {
                 type="email"
                 name="email"
                 value={profile.email}
-                onChange={handleChange}
-                disabled={!isEditing}
+                disabled
               />
             </div>
 
@@ -164,7 +184,9 @@ function Profile() {
 
             <button
               className="password-btn"
-              onClick={() => alert("Change password feature will be connected with backend later.")}
+              onClick={() =>
+                alert("Change password feature will be connected with backend later.")
+              }
             >
               Change Password
             </button>
@@ -172,7 +194,8 @@ function Profile() {
 
         </div>
       </div>
-<Footer/>
+
+      <Footer />
     </div>
   );
 }

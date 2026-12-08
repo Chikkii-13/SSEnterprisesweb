@@ -41,8 +41,14 @@ function Footer() {
             <div className="footer-contact-icon">☎</div>
             <div>
               <small>CALL US</small>
-              <p>9967821001</p>
-              <p>7506541204</p>
+
+              <p>
+                <a href="tel:9967821001">9967821001</a>
+              </p>
+
+              <p>
+                <a href="tel:7506541204">7506541204</a>
+              </p>
             </div>
           </div>
 
@@ -50,10 +56,17 @@ function Footer() {
             <div className="footer-contact-icon">⌖</div>
             <div>
               <small>VISIT OUR OFFICE</small>
+
               <p>
-                Vikhroli Shivai CHS,<br />
-                705, B-Wing, Vikhroli East,<br />
-                Mumbai - 400083
+                <a
+                  href="https://www.google.com/maps/search/?api=1&query=Vikhroli+Shivai+CHS+705+B-Wing+Vikhroli+East+Mumbai+400083"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Vikhroli Shivai CHS,<br />
+                  705, B-Wing, Vikhroli East,<br />
+                  Mumbai - 400083
+                </a>
               </p>
             </div>
           </div>

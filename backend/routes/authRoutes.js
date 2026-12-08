@@ -6,7 +6,8 @@ const authMiddleware = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-const generateToken = user => {
+// GENERATE JWT TOKEN
+const generateToken = (user) => {
   return jwt.sign(
     {
       id: user._id,
@@ -17,8 +18,9 @@ const generateToken = user => {
   );
 };
 
+// ADMIN-ONLY MIDDLEWARE
 const adminOnly = (req, res, next) => {
-  if (req.user.role !== "admin") {
+  if (!req.user || req.user.role !== "admin") {
     return res.status(403).json({
       success: false,
       message: "Admin permission required."
@@ -28,7 +30,10 @@ const adminOnly = (req, res, next) => {
   next();
 };
 
+// =====================================
 // CUSTOMER REGISTRATION
+// =====================================
+
 router.post("/register", async (req, res) => {
   try {
     const {
@@ -55,6 +60,8 @@ router.post("/register", async (req, res) => {
     }
 
     const normalizedEmail = email.toLowerCase().trim();
+    const normalizedMobile = String(mobile).trim();
+    const normalizedEmergency = String(emergencyContact).trim();
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       return res.status(400).json({
@@ -63,14 +70,14 @@ router.post("/register", async (req, res) => {
       });
     }
 
-    if (!/^\d{10}$/.test(mobile)) {
+    if (!/^\d{10}$/.test(normalizedMobile)) {
       return res.status(400).json({
         success: false,
         message: "Mobile number must contain 10 digits."
       });
     }
 
-    if (!/^\d{10}$/.test(emergencyContact)) {
+    if (!/^\d{10}$/.test(normalizedEmergency)) {
       return res.status(400).json({
         success: false,
         message: "Emergency contact must contain 10 digits."
@@ -98,17 +105,18 @@ router.post("/register", async (req, res) => {
     if (existingUser) {
       return res.status(409).json({
         success: false,
-        message: existingUser.isActive
-          ? "This email is already registered."
-          : "This account is deactivated. Please contact the administrator."
+        message:
+          existingUser.isActive === false
+            ? "This account is deactivated. Please contact the administrator."
+            : "This email is already registered."
       });
     }
 
     const user = await User.create({
       fullName: fullName.trim(),
       email: normalizedEmail,
-      mobile,
-      emergencyContact,
+      mobile: normalizedMobile,
+      emergencyContact: normalizedEmergency,
       password,
       role: "customer",
       isActive: true
@@ -116,7 +124,7 @@ router.post("/register", async (req, res) => {
 
     const token = generateToken(user);
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "Registration successful!",
       token,
@@ -133,14 +141,17 @@ router.post("/register", async (req, res) => {
   } catch (error) {
     console.error("Registration error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Registration failed. Please try again."
     });
   }
 });
 
+// =====================================
 // CUSTOMER LOGIN
+// =====================================
+
 router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -156,7 +167,7 @@ router.post("/login", async (req, res) => {
       email: email.toLowerCase().trim()
     });
 
-    if (!user || !user.isActive) {
+    if (!user || user.isActive === false) {
       return res.status(401).json({
         success: false,
         message: "Invalid email or password, or account deactivated."
@@ -174,7 +185,7 @@ router.post("/login", async (req, res) => {
 
     const token = generateToken(user);
 
-    res.json({
+    return res.status(200).json({
       success: true,
       message: "Login successful!",
       token,
@@ -191,14 +202,17 @@ router.post("/login", async (req, res) => {
   } catch (error) {
     console.error("Login error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Login failed. Please try again."
     });
   }
 });
 
-// ADMIN: GET ALL REGISTERED CUSTOMERS
+// =====================================
+// ADMIN: GET ALL ACTIVE CUSTOMERS
+// =====================================
+
 router.get(
   "/customers",
   authMiddleware,
@@ -207,12 +221,12 @@ router.get(
     try {
       const customers = await User.find({
         role: "customer",
-        isActive: true
+        isActive: { $ne: false }
       })
         .select("-password")
         .sort({ createdAt: -1 });
 
-      res.status(200).json({
+      return res.status(200).json({
         success: true,
         customers
       });
@@ -220,7 +234,7 @@ router.get(
     } catch (error) {
       console.error("Customer fetch error:", error);
 
-      res.status(500).json({
+      return res.status(500).json({
         success: false,
         message: "Unable to fetch customers."
       });
@@ -228,7 +242,10 @@ router.get(
   }
 );
 
+// =====================================
 // ADMIN: DEACTIVATE CUSTOMER ACCOUNT
+// =====================================
+
 router.delete(
   "/customers/:id",
   authMiddleware,
@@ -250,15 +267,15 @@ router.delete(
       customer.isActive = false;
       await customer.save();
 
-      res.status(200).json({
+      return res.status(200).json({
         success: true,
         message: "Customer account deactivated successfully."
       });
 
     } catch (error) {
-      console.error("Customer deletion error:", error);
+      console.error("Customer deactivation error:", error);
 
-      res.status(500).json({
+      return res.status(500).json({
         success: false,
         message: "Unable to deactivate customer."
       });

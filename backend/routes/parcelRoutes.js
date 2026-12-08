@@ -32,11 +32,17 @@ router.post("/", authMiddleware, async (req, res) => {
       pickupAddress,
       senderCity,
       senderPin,
+
       receiverName,
       receiverMobile,
       deliveryAddress,
       destinationCity,
       destinationPin,
+
+      shipmentCategory,
+      destinationCountry,
+      transportMode,
+
       parcelType,
       weight,
       length,
@@ -63,7 +69,10 @@ router.post("/", authMiddleware, async (req, res) => {
       weight,
       deliveryService,
       description,
-      pickup
+      pickup,
+      shipmentCategory,
+      destinationCountry,
+      transportMode
     ];
 
     if (
@@ -76,6 +85,36 @@ router.post("/", authMiddleware, async (req, res) => {
     ) {
       return res.status(400).json({
         message: "Please fill all required fields"
+      });
+    }
+
+    if (!["Domestic", "International"].includes(shipmentCategory)) {
+      return res.status(400).json({
+        message: "Invalid shipment category"
+      });
+    }
+
+    if (!["Air", "Surface"].includes(transportMode)) {
+      return res.status(400).json({
+        message: "Invalid transport mode"
+      });
+    }
+
+    if (
+      shipmentCategory === "Domestic" &&
+      destinationCountry !== "India"
+    ) {
+      return res.status(400).json({
+        message: "Domestic shipments must have India as destination country"
+      });
+    }
+
+    if (
+      shipmentCategory === "International" &&
+      destinationCountry === "India"
+    ) {
+      return res.status(400).json({
+        message: "Please select a country outside India"
       });
     }
 
@@ -99,6 +138,10 @@ router.post("/", authMiddleware, async (req, res) => {
       deliveryAddress,
       destinationCity,
       destinationPin,
+
+      shipmentCategory,
+      destinationCountry,
+      transportMode,
 
       parcelType,
       weight,
@@ -125,14 +168,13 @@ router.post("/", authMiddleware, async (req, res) => {
 
     res.status(500).json({
       success: false,
-      message: "Unable to save parcel booking"
+      message: error.message || "Unable to save parcel booking"
     });
   }
 });
 
 // =====================================
 // CUSTOMER: GET OWN BOOKINGS
-// SEARCH BY CUSTOMER ID OR EMAIL
 // =====================================
 
 router.get("/my-bookings", authMiddleware, async (req, res) => {
@@ -208,11 +250,17 @@ router.patch("/:id", authMiddleware, adminOnly, async (req, res) => {
       "pickupAddress",
       "senderCity",
       "senderPin",
+
       "receiverName",
       "receiverMobile",
       "deliveryAddress",
       "destinationCity",
       "destinationPin",
+
+      "shipmentCategory",
+      "destinationCountry",
+      "transportMode",
+
       "parcelType",
       "weight",
       "length",
@@ -237,6 +285,24 @@ router.patch("/:id", authMiddleware, adminOnly, async (req, res) => {
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({
         message: "No valid booking details provided"
+      });
+    }
+
+    if (
+      updates.shipmentCategory &&
+      !["Domestic", "International"].includes(updates.shipmentCategory)
+    ) {
+      return res.status(400).json({
+        message: "Invalid shipment category"
+      });
+    }
+
+    if (
+      updates.transportMode &&
+      !["Air", "Surface"].includes(updates.transportMode)
+    ) {
+      return res.status(400).json({
+        message: "Invalid transport mode"
       });
     }
 

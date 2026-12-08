@@ -73,6 +73,30 @@ const parcelSchema = new mongoose.Schema(
       required: true
     },
 
+    // DOMESTIC OR INTERNATIONAL
+
+    shipmentCategory: {
+      type: String,
+      enum: ["Domestic", "International"],
+      default: "Domestic",
+      required: true
+    },
+
+    destinationCountry: {
+      type: String,
+      default: "India",
+      required: true
+    },
+
+    // AIR OR SURFACE
+
+    transportMode: {
+      type: String,
+      enum: ["Air", "Surface"],
+      default: "Surface",
+      required: true
+    },
+
     parcelType: {
       type: String,
       required: true

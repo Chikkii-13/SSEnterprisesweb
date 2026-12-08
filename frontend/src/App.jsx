@@ -5,7 +5,7 @@ import {
   Routes,
   Route,
   Navigate,
-  Link,
+  NavLink,
   useNavigate,
   Outlet
 } from "react-router-dom";
@@ -20,6 +20,7 @@ import MyBooking from "./pages/MyBooking";
 import RateCard from "./pages/RateCard";
 import Profile from "./pages/Profile";
 import AdminDashboard from "./pages/AdminDashboard";
+import DeliveryNetwork from "./pages/DeliveryNetwork";
 
 // LOGIN AND REGISTER
 
@@ -411,39 +412,131 @@ function Navigation() {
   return (
     <div className="app-layout">
 
-      <aside className="app-sidebar">
+      <header className="top-navbar">
 
-        <h2>
-          S S ENTERPRISES
-          <br />
-          <span className="highlight-text">
-            Shravani Express Services
-          </span>
-        </h2>
+        <NavLink
+          to={isAdmin ? "/admin" : "/dashboard"}
+          className="navbar-brand"
+        >
+          <div className="navbar-logo">SS</div>
 
-        <nav>
+          <div className="navbar-brand-text">
+            <h2>SS ENTERPRISES</h2>
+            <span>Shravani Express Services</span>
+          </div>
+        </NavLink>
+
+        <nav className="top-nav-links">
+
           {isAdmin ? (
-            <Link to="/admin">Admin Dashboard</Link>
+            <NavLink
+              to="/admin"
+              className={({ isActive }) =>
+                `nav-link ${isActive ? "active" : ""}`
+              }
+            >
+              Admin Dashboard
+            </NavLink>
           ) : (
             <>
-              <Link to="/dashboard">Dashboard</Link>
-              <Link to="/book-parcel">Book a Parcel</Link>
-              <Link to="/track-parcel">Track Parcel</Link>
-              <Link to="/my-booking">My Booking</Link>
-              <Link to="/rate-card">Rate Card</Link>
-              <Link to="/profile">My Profile</Link>
+              <NavLink
+                to="/dashboard"
+                className={({ isActive }) =>
+                  `nav-link ${isActive ? "active" : ""}`
+                }
+              >
+                Home
+              </NavLink>
+
+              <NavLink
+                to="/book-parcel"
+                className={({ isActive }) =>
+                  `nav-link ${isActive ? "active" : ""}`
+                }
+              >
+                Book Parcel
+              </NavLink>
+
+              <NavLink
+                to="/track-parcel"
+                className={({ isActive }) =>
+                  `nav-link ${isActive ? "active" : ""}`
+                }
+              >
+                Track Shipment
+              </NavLink>
+
+              <NavLink
+                to="/my-booking"
+                className={({ isActive }) =>
+                  `nav-link ${isActive ? "active" : ""}`
+                }
+              >
+                My Bookings
+              </NavLink>
+
+              <NavLink
+                to="/delivery-network"
+                className={({ isActive }) =>
+                  `nav-link ${isActive ? "active" : ""}`
+                }
+              >
+                Our Network
+              </NavLink>
+
+              <NavLink
+                to="/rate-card"
+                className={({ isActive }) =>
+                  `nav-link ${isActive ? "active" : ""}`
+                }
+              >
+                Rate Card
+              </NavLink>
             </>
           )}
+
         </nav>
 
-        <button
-          onClick={logout}
-          className="logout-button"
-        >
-          Logout
-        </button>
+        <div className="navbar-actions">
 
-      </aside>
+          {!isAdmin && (
+            <>
+              <NavLink
+                to="/profile"
+                className="navbar-profile"
+                title="My Profile"
+              >
+                My Profile
+              </NavLink>
+
+              <button
+                className="navbar-book-button"
+                onClick={() => navigate("/book-parcel")}
+              >
+                Ship Now <span>→</span>
+              </button>
+            </>
+          )}
+
+          {isAdmin && (
+            <button
+              className="navbar-book-button"
+              onClick={() => navigate("/admin")}
+            >
+              Dashboard
+            </button>
+          )}
+
+          <button
+            onClick={logout}
+            className="navbar-logout"
+          >
+            Logout
+          </button>
+
+        </div>
+
+      </header>
 
       <main className="app-content">
         <Outlet />
@@ -472,6 +565,7 @@ function App() {
             <Route path="/my-booking" element={<MyBooking />} />
             <Route path="/rate-card" element={<RateCard />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/delivery-network" element={<DeliveryNetwork />} />
           </Route>
         </Route>
 

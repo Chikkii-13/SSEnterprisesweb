@@ -1,62 +1,135 @@
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import "./AdminDashboard.css";
 import PODManagement from "./PODManagement";
 import Footer from "../components/Footer";
 
-function readStorage(key) {
-  try {
-    const data = JSON.parse(localStorage.getItem(key) || "[]");
-    return Array.isArray(data) ? data : [];
-  } catch {
-    return [];
-  }
-}
+const API_URL = "http://127.0.0.1:5000/api";
+
+const STATUS_OPTIONS = [
+  "Booking Requested",
+  "Confirmed",
+  "Picked Up",
+  "In Transit",
+  "Out for Delivery",
+  "Delivered",
+  "Cancelled"
+];
 
 function AdminDashboard() {
-  const [bookings, setBookings] = useState(() => readStorage("ssBookings"));
-  const [pods, setPods] = useState(() => readStorage("ssPODs"));
-  const [customers, setCustomers] = useState(() => readStorage("ssUsers"));
+  const [bookings, setBookings] = useState([]);
+  const [customers, setCustomers] = useState([]);
 
   const [customerSearch, setCustomerSearch] = useState("");
   const [bookingSearch, setBookingSearch] = useState("");
 
-  useEffect(() => {
-    const refreshData = () => {
-      setBookings(readStorage("ssBookings"));
-      setPods(readStorage("ssPODs"));
-      setCustomers(readStorage("ssUsers"));
-    };
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [updatingBooking, setUpdatingBooking] = useState("");
 
-    window.addEventListener("storage", refreshData);
-    window.addEventListener("ssDataUpdated", refreshData);
+  // FETCH BOOKINGS AND CUSTOMERS
 
-    return () => {
-      window.removeEventListener("storage", refreshData);
-      window.removeEventListener("ssDataUpdated", refreshData);
-    };
+  const fetchDashboardData = useCallback(async () => {
+    const token = localStorage.getItem("ssToken");
+
+    if (!token) {
+      setErrorMessage("Please login again as administrator.");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setErrorMessage("");
+
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        "Cache-Control": "no-cache"
+      };
+
+      const [bookingResponse, customerResponse] = await Promise.all([
+        fetch(`${API_URL}/parcels/all`, {
+          method: "GET",
+          headers,
+          cache: "no-store"
+        }),
+
+        fetch(`${API_URL}/auth/customers`, {
+          method: "GET",
+          headers,
+          cache: "no-store"
+        })
+      ]);
+
+      const bookingData = await bookingResponse.json();
+      const customerData = await customerResponse.json();
+
+      if (!bookingResponse.ok) {
+        throw new Error(
+          bookingData.message || "Unable to load parcel bookings."
+        );
+      }
+
+      if (!customerResponse.ok) {
+        throw new Error(
+          customerData.message || "Unable to load registered customers."
+        );
+      }
+
+      setBookings(
+        Array.isArray(bookingData.bookings)
+          ? bookingData.bookings
+          : []
+      );
+
+      setCustomers(
+        Array.isArray(customerData.customers)
+          ? customerData.customers
+          : []
+      );
+
+    } catch (error) {
+      console.error("Admin dashboard fetch error:", error);
+      setErrorMessage(error.message || "Unable to load dashboard data.");
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    fetchDashboardData();
+
+    const handleFocus = () => {
+      fetchDashboardData();
+    };
+
+    window.addEventListener("focus", handleFocus);
+
+    return () => {
+      window.removeEventListener("focus", handleFocus);
+    };
+  }, [fetchDashboardData]);
+
   // DASHBOARD STATISTICS
+
   const stats = useMemo(() => {
     const delivered = bookings.filter(
-      booking => String(booking.status || "").toLowerCase() === "delivered"
+      booking => booking.status === "Delivered"
     ).length;
 
     const inTransit = bookings.filter(
-      booking => String(booking.status || "").toLowerCase().includes("transit")
+      booking =>
+        ["Picked Up", "In Transit", "Out for Delivery"].includes(
+          booking.status
+        )
     ).length;
 
-    const pending = bookings.filter(booking => {
-      const status = String(booking.status || "").toLowerCase();
-      return status.includes("pending") ||
-        status.includes("requested") ||
-        status.includes("booked");
-    }).length;
+    const pending = bookings.filter(
+      booking =>
+        ["Booking Requested", "Confirmed"].includes(booking.status)
+    ).length;
 
     const revenue = bookings.reduce(
-      (total, booking) =>
-        total + Number(booking.amount || booking.price || 0),
+      (total, booking) => total + Number(booking.price || 0),
       0
     );
 
@@ -70,26 +143,35 @@ function AdminDashboard() {
   }, [bookings]);
 
   // RECENT BOOKINGS
+
   const recentBookings = useMemo(() => {
     return [...bookings]
-      .sort((a, b) =>
-        new Date(b.bookingDate || b.date || 0) -
-        new Date(a.bookingDate || a.date || 0)
+      .sort(
+        (a, b) =>
+          new Date(b.bookingDate || 0) -
+          new Date(a.bookingDate || 0)
       )
       .slice(0, 6);
   }, [bookings]);
 
   // SEARCH ALL BOOKINGS
+
   const filteredBookings = useMemo(() => {
     const search = bookingSearch.toLowerCase().trim();
 
+    if (!search) return bookings;
+
     return bookings.filter(booking =>
       [
-        booking.id,
-        booking.awb,
+        booking.bookingId,
         booking.senderName,
         booking.receiverName,
         booking.destinationCity,
+        booking.senderCity,
+        booking.pickupAddress,
+        booking.deliveryAddress,
+        booking.senderPin,
+        booking.destinationPin,
         booking.senderMobile,
         booking.receiverMobile,
         booking.customerEmail
@@ -100,24 +182,24 @@ function AdminDashboard() {
   }, [bookings, bookingSearch]);
 
   // SEARCH CUSTOMERS
+
   const filteredCustomers = useMemo(() => {
     const search = customerSearch.toLowerCase().trim();
 
-    return customers
-      .filter(user => user.role === "customer")
-      .filter(user =>
-        [
-          user.name,
-          user.email,
-          user.mobile,
-          user.emergency
-        ].some(value =>
-          String(value || "").toLowerCase().includes(search)
-        )
-      );
+    return customers.filter(customer =>
+      [
+        customer.fullName,
+        customer.email,
+        customer.mobile,
+        customer.emergencyContact
+      ].some(value =>
+        String(value || "").toLowerCase().includes(search)
+      )
+    );
   }, [customers, customerSearch]);
 
   // CUSTOMER BOOKING COUNT
+
   const getCustomerBookings = email => {
     return bookings.filter(
       booking =>
@@ -126,34 +208,123 @@ function AdminDashboard() {
     ).length;
   };
 
-  // DELETE CUSTOMER
-  const handleDeleteCustomer = customer => {
+  // FORMAT PICKUP ADDRESS
+
+  const getPickupAddress = booking => {
+    return [
+      booking.pickupAddress,
+      booking.senderCity,
+      booking.senderPin
+    ].filter(Boolean).join(", ") || "Address not available";
+  };
+
+  // FORMAT DELIVERY ADDRESS
+
+  const getDeliveryAddress = booking => {
+    return [
+      booking.deliveryAddress,
+      booking.destinationCity,
+      booking.destinationCountry,
+      booking.destinationPin
+    ].filter(Boolean).join(", ") || "Address not available";
+  };
+
+  // UPDATE BOOKING STATUS
+
+  const handleStatusChange = async (booking, newStatus) => {
+    if (!booking._id || !newStatus) return;
+
+    const token = localStorage.getItem("ssToken");
+
+    try {
+      setUpdatingBooking(booking._id);
+
+      const response = await fetch(
+        `${API_URL}/parcels/${booking._id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            status: newStatus
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to update booking status.");
+      }
+
+      setBookings(previous =>
+        previous.map(item =>
+          item._id === booking._id
+            ? { ...item, status: newStatus }
+            : item
+        )
+      );
+
+      alert("Booking status updated successfully!");
+
+    } catch (error) {
+      console.error("Status update error:", error);
+      alert(error.message || "Unable to update booking status.");
+    } finally {
+      setUpdatingBooking("");
+    }
+  };
+
+  // DEACTIVATE CUSTOMER
+
+  const handleDeleteCustomer = async customer => {
     const confirmDelete = window.confirm(
-      `Are you sure you want to delete ${customer.name}'s account? Their booking history will be retained.`
+      `Are you sure you want to deactivate ${customer.fullName}'s account? Their booking history will be retained.`
     );
 
     if (!confirmDelete) return;
 
-    const updatedUsers = readStorage("ssUsers").filter(
-      user =>
-        (user.email || "").toLowerCase() !==
-        (customer.email || "").toLowerCase()
-    );
+    const token = localStorage.getItem("ssToken");
 
-    localStorage.setItem("ssUsers", JSON.stringify(updatedUsers));
-    setCustomers(updatedUsers);
+    try {
+      const response = await fetch(
+        `${API_URL}/auth/customers/${customer._id}`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
 
-    window.dispatchEvent(new Event("ssDataUpdated"));
+      const data = await response.json();
 
-    alert("Customer account deleted successfully.");
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to deactivate customer.");
+      }
+
+      setCustomers(previous =>
+        previous.filter(item => item._id !== customer._id)
+      );
+
+      alert("Customer account deactivated successfully.");
+
+    } catch (error) {
+      console.error("Customer deactivation error:", error);
+      alert(error.message || "Unable to deactivate customer.");
+    }
   };
+
+  // FORMAT DATE
 
   const formatDate = value => {
     if (!value) return "—";
 
     const date = new Date(value);
 
-    if (Number.isNaN(date.getTime())) return value;
+    if (Number.isNaN(date.getTime())) return "—";
 
     return date.toLocaleDateString("en-IN", {
       day: "2-digit",
@@ -162,11 +333,17 @@ function AdminDashboard() {
     });
   };
 
+  // STATUS DESIGN
+
   const getStatusClass = status => {
     const value = String(status || "").toLowerCase();
 
     if (value.includes("deliver")) return "status-delivered";
-    if (value.includes("transit")) return "status-transit";
+
+    if (value.includes("transit") || value.includes("picked")) {
+      return "status-transit";
+    }
+
     if (value.includes("cancel") || value.includes("return")) {
       return "status-cancelled";
     }
@@ -178,6 +355,7 @@ function AdminDashboard() {
     <div className="admin-dashboard-page">
 
       {/* HEADER */}
+
       <header className="admin-welcome-header">
         <div>
           <span className="admin-eyebrow">
@@ -204,7 +382,20 @@ function AdminDashboard() {
         </div>
       </header>
 
+      {/* ERROR MESSAGE */}
+
+      {errorMessage && (
+        <div className="admin-error-message">
+          {errorMessage}
+          <button type="button" onClick={fetchDashboardData}>
+            Retry
+          </button>
+        </div>
+      )}
+
+
       {/* BRAND BANNER */}
+
       <section className="admin-hero-banner">
         <div className="admin-hero-content">
           <span className="admin-hero-tag">
@@ -228,6 +419,7 @@ function AdminDashboard() {
       </section>
 
       {/* STATISTICS */}
+
       <section className="admin-stats-grid">
 
         <div className="admin-stat-card">
@@ -273,6 +465,7 @@ function AdminDashboard() {
       </section>
 
       {/* BUSINESS OVERVIEW */}
+
       <section className="admin-overview-grid">
 
         <div className="admin-overview-card">
@@ -306,7 +499,7 @@ function AdminDashboard() {
           ))}
 
           <p className="admin-overview-note">
-            Overview is calculated from your saved bookings.
+            Overview is calculated from your MongoDB bookings.
           </p>
         </div>
 
@@ -325,6 +518,7 @@ function AdminDashboard() {
       </section>
 
       {/* RECENT BOOKINGS */}
+
       <section className="admin-recent-panel">
         <div className="admin-section-heading">
           <div>
@@ -344,7 +538,8 @@ function AdminDashboard() {
               <tr>
                 <th>BOOKING ID</th>
                 <th>RECEIVER</th>
-                <th>DESTINATION</th>
+                <th>PICKUP ADDRESS</th>
+                <th>DELIVERY ADDRESS</th>
                 <th>BOOKING DATE</th>
                 <th>WEIGHT</th>
                 <th>AMOUNT</th>
@@ -353,28 +548,39 @@ function AdminDashboard() {
             </thead>
 
             <tbody>
-              {recentBookings.length ? recentBookings.map((booking, index) => (
-                <tr key={booking.id || booking.awb || index}>
+              {recentBookings.length ? recentBookings.map(booking => (
+                <tr key={booking._id}>
                   <td className="admin-booking-id">
-                    {booking.awb || booking.id || "—"}
+                    {booking.bookingId || "—"}
                   </td>
-                  <td>{booking.receiverName || booking.receiver || "—"}</td>
-                  <td>{booking.destinationCity || booking.destination || "—"}</td>
-                  <td>{formatDate(booking.bookingDate || booking.date)}</td>
-                  <td>{booking.weight || "—"}</td>
+
+                  <td>{booking.receiverName || "—"}</td>
+
+                  <td style={{ minWidth: "220px", maxWidth: "280px", whiteSpace: "normal" }}>
+                    {getPickupAddress(booking)}
+                  </td>
+
+                  <td style={{ minWidth: "220px", maxWidth: "280px", whiteSpace: "normal" }}>
+                    {getDeliveryAddress(booking)}
+                  </td>
+
+                  <td>{formatDate(booking.bookingDate)}</td>
+                  <td>{booking.weight || "—"} KG</td>
+
                   <td>
-                    ₹{Number(booking.amount || booking.price || 0).toLocaleString("en-IN")}
+                    ₹{Number(booking.price || 0).toLocaleString("en-IN")}
                   </td>
+
                   <td>
                     <span className={`admin-status ${getStatusClass(booking.status)}`}>
-                      {booking.status || "Pending"}
+                      {booking.status || "Booking Requested"}
                     </span>
                   </td>
                 </tr>
               )) : (
                 <tr>
-                  <td colSpan="7" className="admin-empty-row">
-                    No customer bookings available yet.
+                  <td colSpan="8" className="admin-empty-row">
+                    {loading ? "Loading bookings..." : "No customer bookings available yet."}
                   </td>
                 </tr>
               )}
@@ -384,12 +590,13 @@ function AdminDashboard() {
       </section>
 
       {/* ALL PARCEL BOOKINGS */}
+
       <section className="admin-customers-panel">
         <div className="admin-section-heading">
           <div>
             <span className="admin-section-eyebrow">SHIPMENT MANAGEMENT</span>
             <h2>All Parcel Bookings</h2>
-            <p>Search and review all parcel booking records.</p>
+            <p>View sender and receiver addresses and update booking status.</p>
           </div>
 
           <span className="admin-count-label">
@@ -400,7 +607,7 @@ function AdminDashboard() {
         <div className="admin-customer-search">
           <input
             type="text"
-            placeholder="Search booking ID, sender, receiver, mobile or destination..."
+            placeholder="Search booking ID, name, mobile, address or destination..."
             value={bookingSearch}
             onChange={e => setBookingSearch(e.target.value)}
           />
@@ -412,37 +619,69 @@ function AdminDashboard() {
               <tr>
                 <th>BOOKING ID</th>
                 <th>SENDER</th>
+                <th>SENDER MOBILE</th>
+                <th>PICKUP ADDRESS</th>
                 <th>RECEIVER</th>
                 <th>RECEIVER MOBILE</th>
-                <th>DESTINATION</th>
+                <th>DELIVERY ADDRESS</th>
                 <th>DATE</th>
                 <th>WEIGHT</th>
-                <th>STATUS</th>
+                <th>UPDATE STATUS</th>
               </tr>
             </thead>
 
             <tbody>
-              {filteredBookings.length ? filteredBookings.map((booking, index) => (
-                <tr key={booking.id || booking.awb || index}>
+              {filteredBookings.length ? filteredBookings.map(booking => (
+                <tr key={booking._id}>
                   <td className="admin-booking-id">
-                    {booking.awb || booking.id || "—"}
+                    {booking.bookingId || "—"}
                   </td>
+
                   <td>{booking.senderName || "—"}</td>
-                  <td>{booking.receiverName || booking.receiver || "—"}</td>
+
+                  <td>{booking.senderMobile || "—"}</td>
+
+                  <td style={{ minWidth: "220px", maxWidth: "280px", whiteSpace: "normal" }}>
+                    {getPickupAddress(booking)}
+                  </td>
+
+                  <td>{booking.receiverName || "—"}</td>
+
                   <td>{booking.receiverMobile || "—"}</td>
-                  <td>{booking.destinationCity || booking.destination || "—"}</td>
-                  <td>{formatDate(booking.bookingDate || booking.date)}</td>
-                  <td>{booking.weight || "—"}</td>
+
+                  <td style={{ minWidth: "220px", maxWidth: "280px", whiteSpace: "normal" }}>
+                    {getDeliveryAddress(booking)}
+                  </td>
+
+                  <td>{formatDate(booking.bookingDate)}</td>
+
+                  <td>{booking.weight || "—"} KG</td>
+
                   <td>
-                    <span className={`admin-status ${getStatusClass(booking.status)}`}>
-                      {booking.status || "Pending"}
-                    </span>
+                    <select
+                      value={booking.status || "Booking Requested"}
+                      disabled={updatingBooking === booking._id}
+                      onChange={e =>
+                        handleStatusChange(booking, e.target.value)
+                      }
+                      aria-label={`Update status for ${booking.bookingId}`}
+                    >
+                      {STATUS_OPTIONS.map(status => (
+                        <option key={status} value={status}>
+                          {status}
+                        </option>
+                      ))}
+                    </select>
+
+                    {updatingBooking === booking._id && (
+                      <small>Updating...</small>
+                    )}
                   </td>
                 </tr>
               )) : (
                 <tr>
-                  <td colSpan="8" className="admin-empty-row">
-                    No matching parcel bookings found.
+                  <td colSpan="10" className="admin-empty-row">
+                    {loading ? "Loading bookings..." : "No matching parcel bookings found."}
                   </td>
                 </tr>
               )}
@@ -452,16 +691,17 @@ function AdminDashboard() {
       </section>
 
       {/* MANAGE CUSTOMERS */}
+
       <section className="admin-customers-panel">
         <div className="admin-section-heading">
           <div>
             <span className="admin-section-eyebrow">CUSTOMER MANAGEMENT</span>
             <h2>Manage Customers</h2>
-            <p>View registered customers, booking activity and remove accounts.</p>
+            <p>View registered customers, booking activity and deactivate accounts.</p>
           </div>
 
           <span className="admin-count-label">
-            {customers.filter(user => user.role === "customer").length} CUSTOMERS
+            {customers.length} CUSTOMERS
           </span>
         </div>
 
@@ -488,35 +728,40 @@ function AdminDashboard() {
             </thead>
 
             <tbody>
-              {filteredCustomers.length ? filteredCustomers.map((customer, index) => (
-                <tr key={customer.email || index}>
+              {filteredCustomers.length ? filteredCustomers.map(customer => (
+                <tr key={customer._id}>
                   <td className="admin-customer-name">
-                    {customer.name || "—"}
+                    {customer.fullName || "—"}
                   </td>
+
                   <td>{customer.email || "—"}</td>
                   <td>{customer.mobile || "—"}</td>
-                  <td>{customer.emergency || "—"}</td>
+                  <td>{customer.emergencyContact || "—"}</td>
+
                   <td>
                     <span className="admin-customer-booking-count">
                       {getCustomerBookings(customer.email)}
                     </span>
                   </td>
+
                   <td>
                     <button
                       type="button"
                       className="admin-delete-customer"
                       onClick={() => handleDeleteCustomer(customer)}
                     >
-                      Delete Customer
+                      Deactivate Customer
                     </button>
                   </td>
                 </tr>
               )) : (
                 <tr>
                   <td colSpan="6" className="admin-empty-row">
-                    {customerSearch
-                      ? "No matching customers found."
-                      : "No registered customers available yet."}
+                    {loading
+                      ? "Loading customers..."
+                      : customerSearch
+                        ? "No matching customers found."
+                        : "No registered customers available yet."}
                   </td>
                 </tr>
               )}
@@ -526,6 +771,7 @@ function AdminDashboard() {
       </section>
 
       {/* POD REGISTER */}
+
       <section className="admin-pod-section">
         <div className="admin-pod-intro">
           <span className="admin-section-eyebrow">RECORD MANAGEMENT</span>

@@ -1,23 +1,31 @@
 
-* {
-  box-sizing: border-box;
-}
+/* MAIN PAGE */
 
 .track-page {
   min-height: 100vh;
   background: #F7F0E7;
-  padding: 55px 20px;
-  color: #29170F;
+  color: #1A100C;
+  font-family: Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
 }
 
+/* CONTAINER */
+
 .track-container {
-  max-width: 950px;
+  width: 100%;
+  max-width: 1100px;
   margin: 0 auto;
+  padding: 65px 20px 70px;
+  flex: 1;
+  box-sizing: border-box;
 }
+
+/* HEADING */
 
 .track-heading {
   text-align: center;
-  margin-bottom: 35px;
+  margin-bottom: 45px;
 }
 
 .track-brand {
@@ -25,289 +33,185 @@
   color: #A47A52;
   font-size: 13px;
   font-weight: 800;
-  letter-spacing: 3px;
-  margin-bottom: 12px;
+  letter-spacing: 4px;
+  margin-bottom: 18px;
 }
 
 .track-heading h1 {
-  font-size: 34px;
+  font-family: Georgia, serif;
+  font-size: clamp(36px, 5vw, 58px);
+  line-height: 1.15;
   color: #29170F;
-  margin: 0 0 10px;
-  font-weight: 800;
+  margin: 0 0 18px;
 }
 
 .track-heading p {
-  color: #765D4A;
-  font-size: 15px;
+  color: #765D4B;
+  font-size: 16px;
+  line-height: 1.8;
   margin: 0;
 }
 
+/* TRACKING CARD */
+
 .track-search-card {
+  max-width: 720px;
+  margin: 0 auto;
   background: #FFFCF8;
-  padding: 30px;
-  border-radius: 15px;
-  box-shadow: 0 5px 22px rgba(41, 23, 15, 0.09);
+  padding: 55px 45px;
+  border-radius: 18px;
+  text-align: center;
   border: 1px solid #E9DCCB;
+  box-shadow: 0 15px 45px rgba(41, 23, 15, 0.09);
+  box-sizing: border-box;
 }
 
-.track-options {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 22px;
-}
-
-.track-options button {
-  flex: 1;
-  padding: 13px;
-  border: 1px solid #D2BDAA;
-  border-radius: 8px;
-  background: #F7F0E7;
-  color: #593824;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: 0.3s;
-}
-
-.track-options button:hover,
-.track-options button.active {
-  background: #402419;
-  color: #FFFCF8;
-  border-color: #402419;
-}
-
-.track-help {
-  color: #765D4A;
-  font-size: 13px;
-  margin-bottom: 22px;
-}
-
-.track-input-label {
-  display: block;
-  color: #402419;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 1px;
-  margin-bottom: 10px;
-}
-
-.track-input {
-  width: 100%;
-  padding: 15px;
-  border: 1px solid #D2BDAA;
-  border-radius: 8px;
-  background: #FFFCF8;
+.track-card-heading h2 {
+  font-family: Georgia, serif;
+  font-size: 32px;
   color: #29170F;
+  margin: 0 0 14px;
+}
+
+.track-card-heading p {
+  color: #806B5B;
   font-size: 15px;
-  outline: none;
-  transition: 0.3s;
+  line-height: 1.7;
+  margin: 0 0 35px;
 }
 
-.track-input:focus {
-  border-color: #A47A52;
-  box-shadow: 0 0 0 3px rgba(164, 122, 82, 0.13);
-}
-
-.track-textarea {
-  min-height: 130px;
-  resize: vertical;
-  line-height: 1.6;
-}
+/* TRACK BUTTON */
 
 .track-submit {
-  width: 100%;
-  margin-top: 20px;
-  padding: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 240px;
+  padding: 17px 35px;
   border: none;
-  border-radius: 8px;
-  background: #402419;
+  border-radius: 7px;
+  background: #593824;
   color: #FFFCF8;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
-  letter-spacing: 1px;
+  letter-spacing: 2px;
   cursor: pointer;
-  transition: 0.3s;
+  transition: all 0.3s ease;
 }
 
 .track-submit:hover {
-  background: #593824;
+  background: #29170F;
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(41, 23, 15, 0.2);
 }
 
-.track-submit:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
+.track-submit:active {
+  transform: translateY(0);
 }
 
-.track-error {
-  margin-top: 18px;
-  padding: 13px;
-  border-radius: 7px;
-  background: #FCE8E5;
-  color: #A52A20;
-  font-size: 14px;
-  border: 1px solid #E8B8B2;
-}
-
-/* Tracking result */
-
-.consignment-card {
-  background: #FFFCF8;
-  margin-top: 28px;
-  padding: 30px;
-  border-radius: 15px;
-  border: 1px solid #E9DCCB;
-  box-shadow: 0 5px 22px rgba(41, 23, 15, 0.08);
-}
-
-.consignment-line {
-  height: 4px;
-  width: 55px;
-  background: #A47A52;
-  border-radius: 5px;
-  margin-bottom: 22px;
-}
-
-.consignment-status {
-  display: inline-block;
-  background: #E9DCCB;
-  color: #402419;
-  padding: 11px 18px;
-  border-radius: 7px;
-  font-size: 16px;
-  font-weight: 800;
-  margin: 0 0 25px;
-}
-
-.shipment-details {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-  margin-bottom: 30px;
-}
-
-.shipment-details div {
-  background: #F7F0E7;
-  border: 1px solid #E9DCCB;
-  border-radius: 9px;
-  padding: 17px;
-}
-
-.shipment-details span {
-  display: block;
-  color: #856C58;
-  font-size: 12px;
-  font-weight: 700;
-  margin-bottom: 8px;
-}
-
-.shipment-details strong {
-  display: block;
-  color: #29170F;
-  font-size: 15px;
-  overflow-wrap: anywhere;
-}
-
-.history-title {
-  color: #29170F;
-  font-size: 20px;
-  margin: 10px 0 25px;
-  padding-bottom: 13px;
-  border-bottom: 1px solid #E9DCCB;
-}
-
-.tracking-timeline {
-  position: relative;
-  padding-left: 12px;
-}
-
-.timeline-item {
-  display: flex;
-  gap: 17px;
-  position: relative;
-  padding-bottom: 27px;
-}
-
-.timeline-item:not(:last-child)::before {
-  content: "";
-  position: absolute;
-  left: 5px;
-  top: 13px;
-  width: 2px;
-  height: calc(100% - 10px);
-  background: #D2BDAA;
-}
-
-.timeline-dot {
-  flex-shrink: 0;
-  width: 12px;
-  height: 12px;
-  margin-top: 5px;
-  background: #A47A52;
-  border: 2px solid #FFFCF8;
-  outline: 2px solid #A47A52;
-  border-radius: 50%;
-  z-index: 1;
-}
-
-.timeline-item h4 {
-  color: #402419;
-  font-size: 15px;
-  margin: 0 0 6px;
-}
-
-.timeline-item p {
-  color: #765D4A;
+.track-footer-note {
+  color: #9A8370;
   font-size: 13px;
-  margin: 4px 0;
+  line-height: 1.7;
+  margin: 25px 0 0;
 }
 
-.timeline-item span {
-  display: block;
-  color: #9A806A;
-  font-size: 12px;
-  margin-top: 7px;
+/* TRUST CARDS */
+
+.track-trust {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  margin-top: 55px;
 }
 
-.no-history {
-  color: #856C58;
-  font-size: 14px;
-  background: #F7F0E7;
-  padding: 16px;
-  border-radius: 8px;
+.track-trust-item {
+  background: #FFFCF8;
+  border: 1px solid #E9DCCB;
+  border-radius: 12px;
+  padding: 28px 22px;
   text-align: center;
+  transition: all 0.3s ease;
 }
 
-/* Mobile responsive */
+.track-trust-item:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px rgba(41, 23, 15, 0.08);
+}
 
-@media (max-width: 600px) {
-  .track-page {
-    padding: 35px 13px;
+.trust-icon {
+  width: 45px;
+  height: 45px;
+  margin: 0 auto 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #E9DCCB;
+  color: #593824;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.track-trust-item strong {
+  display: block;
+  color: #402419;
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+
+.track-trust-item span {
+  display: block;
+  color: #806B5B;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* FOOTER SPACING */
+
+.track-page > footer {
+  width: 100%;
+  margin-top: auto;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 768px) {
+  .track-container {
+    padding: 45px 16px 50px;
   }
 
-  .track-heading h1 {
+  .track-search-card {
+    padding: 40px 22px;
+  }
+
+  .track-card-heading h2 {
     font-size: 27px;
   }
 
-  .track-search-card,
-  .consignment-card {
-    padding: 20px;
-  }
-
-  .track-options {
-    flex-direction: column;
-    gap: 9px;
-  }
-
-  .shipment-details {
+  .track-trust {
     grid-template-columns: 1fr;
-    gap: 11px;
+    gap: 15px;
+    margin-top: 35px;
   }
 
-  .consignment-status {
-    font-size: 14px;
+  .track-trust-item {
+    padding: 24px 18px;
+  }
+}
+
+@media (max-width: 400px) {
+  .track-heading h1 {
+    font-size: 34px;
   }
 
-  .history-title {
-    font-size: 18px;
+  .track-submit {
+    width: 100%;
+    min-width: unset;
+    padding: 16px 15px;
+  }
+
+  .track-search-card {
+    padding: 35px 18px;
   }
 }

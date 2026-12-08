@@ -19,7 +19,6 @@
   width: 100%;
   min-height: 100vh;
   overflow: hidden;
-  background: var(--cream);
   color: var(--espresso);
   font-family: "DM Sans", sans-serif;
 }
@@ -39,7 +38,6 @@
   max-width: 1600px;
   min-width: 0;
   margin: auto;
-  padding: 0 6%;
 }
 
 /* HEADER */
@@ -615,7 +613,6 @@
 
 .dashboard-booking-meta > strong {
   color: var(--espresso);
-  font-family: "Playfair Display",serif;
   font-size: 16px;
 }
 
@@ -860,8 +857,6 @@
 
 .customer-dashboard > .dashboard-main > footer {
   width: calc(100% + 12%);
-  margin-left: -6%;
-  margin-right: -6%;
 }
 
 /* ANIMATIONS */
@@ -1152,8 +1147,6 @@
 
   .customer-dashboard > .dashboard-main > footer {
     width: calc(100% + 34px);
-    margin-left: -17px;
-    margin-right: -17px;
   }
 }
 

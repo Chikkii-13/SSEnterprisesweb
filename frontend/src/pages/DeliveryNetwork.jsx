@@ -257,8 +257,7 @@ function DeliveryNetwork() {
 
   const [activeTab, setActiveTab] = useState("domestic");
   const [search, setSearch] = useState("");
-  const [selectedDestination, setSelectedDestination] =
-    useState("Mumbai");
+  const [selectedDestination, setSelectedDestination] = useState("Mumbai");
 
   const destinations =
     activeTab === "domestic"
@@ -286,6 +285,18 @@ function DeliveryNetwork() {
     navigate("/book-parcel");
   };
 
+  // Select a destination and smoothly scroll to its details
+  const handleDestinationClick = (item) => {
+    setSelectedDestination(item);
+
+    setTimeout(() => {
+      document.getElementById("destination-details")?.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
+    }, 100);
+  };
+
   const selectedDetails = destinationDetails[selectedDestination] || {
     country: activeTab === "domestic" ? "India" : selectedDestination,
     image: "https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?w=1200",
@@ -300,7 +311,6 @@ function DeliveryNetwork() {
     <div className="network-page">
 
       {/* HERO SECTION */}
-
       <section className="network-hero">
         <div className="network-hero-background">
           <div className="network-orbit orbit-one"></div>
@@ -406,7 +416,6 @@ function DeliveryNetwork() {
       </section>
 
       {/* INTRODUCTION */}
-
       <section className="network-intro">
         <div className="network-intro-left">
           <span className="network-section-label">
@@ -435,7 +444,6 @@ function DeliveryNetwork() {
       </section>
 
       {/* DESTINATION EXPLORER */}
-
       <section
         className="network-explorer"
         id="network-explorer"
@@ -463,7 +471,6 @@ function DeliveryNetwork() {
         </div>
 
         {/* STATS */}
-
         <div className="network-stats">
           <div className="network-stat">
             <span className="network-stat-icon">🇮🇳</span>
@@ -491,7 +498,6 @@ function DeliveryNetwork() {
         </div>
 
         {/* EXPLORER PANEL */}
-
         <div className="network-explorer-panel">
           <div className="network-explorer-top">
             <div className="network-tabs">
@@ -561,7 +567,6 @@ function DeliveryNetwork() {
           </div>
 
           {/* DESTINATION GRID */}
-
           <div className="network-destination-grid">
             {filteredDestinations.length > 0 ? (
               filteredDestinations.map((item, index) => (
@@ -571,7 +576,7 @@ function DeliveryNetwork() {
                     selectedDestination === item ? "selected" : ""
                   }`}
                   key={item}
-                  onClick={() => setSelectedDestination(item)}
+                  onClick={() => handleDestinationClick(item)}
                 >
                   <div className="destination-card-top">
                     <span className="destination-number">
@@ -621,8 +626,11 @@ function DeliveryNetwork() {
           </div>
 
           {/* DESTINATION DETAILS */}
-
-          <div className="network-destination-details" key={selectedDestination}>
+          <div
+            className="network-destination-details"
+            id="destination-details"
+            key={selectedDestination}
+          >
             <div className="destination-detail-image">
               <img
                 src={selectedDetails.image}
@@ -663,12 +671,10 @@ function DeliveryNetwork() {
                   ))}
                 </div>
               </div>
-
             </div>
           </div>
 
           {/* PARCEL JOURNEY */}
-
           <div className="network-spotlight">
             <div className="spotlight-main">
               <span className="network-section-label">
@@ -753,7 +759,6 @@ function DeliveryNetwork() {
       </section>
 
       {/* SERVICE APPROACH */}
-
       <section className="network-service-section">
         <div className="network-service-heading">
           <span className="network-section-label">
@@ -809,7 +814,6 @@ function DeliveryNetwork() {
       </section>
 
       {/* PARCEL JOURNEY */}
-
       <section className="network-journey">
         <div className="network-journey-heading">
           <div>
@@ -849,7 +853,6 @@ function DeliveryNetwork() {
       </section>
 
       {/* CLOSING CTA */}
-
       <section className="network-closing">
         <div className="closing-decoration">SS</div>
 

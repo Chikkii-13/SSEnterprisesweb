@@ -1,8 +1,14 @@
 
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
 
+* {
+  box-sizing: border-box;
+}
+
 .ss-footer {
   position: relative;
+  width: 100%;
+  max-width: 100%;
   margin-top: 55px;
   padding: 0 45px;
   overflow: hidden;
@@ -25,7 +31,7 @@
   bottom: 5%;
   color: rgba(255, 255, 255, 0.025);
   font-family: 'Playfair Display', serif;
-  font-size: 220px;
+  font-size: clamp(120px, 18vw, 220px);
   font-weight: 700;
   pointer-events: none;
 }
@@ -46,13 +52,20 @@
 .ss-footer-main {
   display: grid;
   grid-template-columns: 1.2fr 1fr 1fr;
-  gap: 55px;
+  gap: clamp(25px, 4vw, 55px);
   padding: 55px 0 45px;
   position: relative;
   z-index: 1;
+  min-width: 0;
 }
 
 /* BRAND */
+
+.footer-brand-section,
+.footer-contact-section,
+.footer-promise-section {
+  min-width: 0;
+}
 
 .footer-brand-heading {
   display: flex;
@@ -76,12 +89,17 @@
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
 }
 
+.footer-company-names {
+  min-width: 0;
+}
+
 .footer-company-names h2 {
   margin: 0 0 7px;
   color: #f2d5ad;
   font-family: 'Playfair Display', serif;
   font-size: 23px;
   letter-spacing: 1.5px;
+  overflow-wrap: anywhere;
 }
 
 .footer-company-names span {
@@ -89,6 +107,7 @@
   font-size: 9px;
   font-weight: 600;
   letter-spacing: 1.5px;
+  line-height: 1.7;
 }
 
 .footer-description {
@@ -97,6 +116,7 @@
   color: #c6b5a5;
   font-size: 13px;
   line-height: 1.9;
+  overflow-wrap: break-word;
 }
 
 .footer-trust-label {
@@ -107,11 +127,13 @@
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.2px;
+  line-height: 1.7;
 }
 
 .footer-trust-label span {
   width: 7px;
   height: 7px;
+  flex-shrink: 0;
   background: #d7b78e;
   border-radius: 50%;
   box-shadow: 0 0 10px rgba(215, 183, 142, 0.7);
@@ -126,6 +148,7 @@
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 2.5px;
+  line-height: 1.6;
 }
 
 .footer-contact-section h3 {
@@ -143,6 +166,7 @@
   align-items: flex-start;
   gap: 13px;
   margin-bottom: 21px;
+  min-width: 0;
 }
 
 .footer-contact-icon {
@@ -156,6 +180,10 @@
   border: 1px solid rgba(214, 173, 123, 0.22);
   border-radius: 10px;
   font-size: 16px;
+}
+
+.footer-contact-item > div:last-child {
+  min-width: 0;
 }
 
 .footer-contact-item small {
@@ -172,6 +200,7 @@
   color: #e0d2c3;
   font-size: 12px;
   line-height: 1.8;
+  overflow-wrap: anywhere;
 }
 
 /* PROMISE */
@@ -185,9 +214,10 @@
   margin: 12px 0 20px;
   color: #f7ead9;
   font-family: 'Playfair Display', serif;
-  font-size: 32px;
+  font-size: clamp(25px, 2.5vw, 32px);
   font-weight: 500;
   line-height: 1.35;
+  overflow-wrap: break-word;
 }
 
 .footer-promise-section h2 em {
@@ -226,6 +256,7 @@
   margin: 0;
   color: #bca997;
   font-size: 10px;
+  line-height: 1.7;
 }
 
 .footer-bottom-center {
@@ -233,6 +264,8 @@
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.5px;
+  line-height: 1.8;
+  text-align: center;
 }
 
 .footer-bottom-center span {
@@ -247,9 +280,17 @@
   letter-spacing: 1.2px;
 }
 
-/* RESPONSIVE */
+/* LARGE TABLETS */
 
-@media (max-width: 950px) {
+@media (max-width: 1100px) {
+  .ss-footer {
+    padding: 0 35px;
+  }
+
+  .footer-top-line {
+    margin: 0 -35px;
+  }
+
   .ss-footer-main {
     grid-template-columns: 1fr 1fr;
     gap: 40px;
@@ -257,16 +298,79 @@
 
   .footer-promise-section {
     grid-column: 1 / -1;
-    padding: 25px 0 0;
+    padding: 28px 0 0;
     border-left: none;
     border-top: 1px solid rgba(214, 173, 123, 0.2);
   }
+
+  .footer-promise-section h2 {
+    font-size: 30px;
+  }
 }
+
+/* TABLETS */
+
+@media (max-width: 768px) {
+  .ss-footer {
+    margin-top: 40px;
+    padding: 0 28px;
+    border-radius: 17px;
+  }
+
+  .footer-top-line {
+    margin: 0 -28px;
+  }
+
+  .ss-footer-main {
+    grid-template-columns: 1fr 1fr;
+    gap: 32px 25px;
+    padding: 40px 0;
+  }
+
+  .footer-brand-heading {
+    gap: 12px;
+  }
+
+  .footer-logo {
+    width: 55px;
+    height: 55px;
+    font-size: 23px;
+  }
+
+  .footer-company-names h2 {
+    font-size: 19px;
+  }
+
+  .footer-company-names span {
+    font-size: 8px;
+    letter-spacing: 1px;
+  }
+
+  .footer-description {
+    font-size: 12px;
+    margin-top: 20px;
+  }
+
+  .footer-contact-section h3 {
+    font-size: 24px;
+  }
+
+  .footer-promise-section {
+    grid-column: 1 / -1;
+  }
+
+  .ss-footer-bottom {
+    gap: 12px;
+  }
+}
+
+/* MOBILE PHONES */
 
 @media (max-width: 600px) {
   .ss-footer {
-    padding: 0 23px;
     margin-top: 35px;
+    padding: 0 23px;
+    border-radius: 15px;
   }
 
   .footer-top-line {
@@ -279,24 +383,124 @@
     padding: 35px 0;
   }
 
-  .footer-promise-section {
-    grid-column: auto;
+  .footer-brand-heading {
+    gap: 14px;
   }
 
-  .footer-promise-section h2 {
-    font-size: 27px;
+  .footer-logo {
+    width: 58px;
+    height: 58px;
+    font-size: 24px;
   }
 
   .footer-company-names h2 {
-    font-size: 19px;
+    font-size: 20px;
   }
 
   .footer-company-names span {
     font-size: 8px;
+    letter-spacing: 1.2px;
+  }
+
+  .footer-description {
+    max-width: 100%;
+    margin: 20px 0;
+    font-size: 12px;
+    line-height: 1.85;
+  }
+
+  .footer-contact-section h3 {
+    font-size: 25px;
+    margin-bottom: 20px;
+  }
+
+  .footer-contact-item {
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .footer-contact-item p {
+    font-size: 12px;
+  }
+
+  .footer-promise-section {
+    grid-column: auto;
+    padding: 27px 0 0;
+    border-left: none;
+    border-top: 1px solid rgba(214, 173, 123, 0.2);
+  }
+
+  .footer-promise-section h2 {
+    font-size: 28px;
+    line-height: 1.4;
+  }
+
+  .footer-promise-section p {
+    font-size: 12px;
   }
 
   .ss-footer-bottom {
     flex-direction: column;
     align-items: flex-start;
+    gap: 12px;
+    padding: 20px 0;
+  }
+
+  .footer-bottom-center {
+    text-align: left;
+  }
+}
+
+/* SMALL MOBILE PHONES */
+
+@media (max-width: 380px) {
+  .ss-footer {
+    padding: 0 17px;
+  }
+
+  .footer-top-line {
+    margin: 0 -17px;
+  }
+
+  .ss-footer-main {
+    gap: 28px;
+  }
+
+  .footer-logo {
+    width: 49px;
+    height: 49px;
+    font-size: 21px;
+    border-radius: 12px 4px 12px 4px;
+  }
+
+  .footer-company-names h2 {
+    font-size: 17px;
+    letter-spacing: 1px;
+  }
+
+  .footer-company-names span {
+    font-size: 7px;
+  }
+
+  .footer-contact-section h3 {
+    font-size: 23px;
+  }
+
+  .footer-promise-section h2 {
+    font-size: 25px;
+  }
+
+  .footer-section-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+  }
+
+  .footer-contact-item p {
+    font-size: 11px;
+  }
+
+  .footer-bottom-center {
+    font-size: 8px;
+    letter-spacing: 1px;
   }
 }
